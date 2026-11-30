@@ -99,6 +99,69 @@ are a different claim, about how much of one section is answered.
 `?view=` still renders the same component against the sample bundle,
 read-only, so the product can be shown without an account.
 
+## Putting it where other people can reach it
+
+Nothing here has ever run anywhere but this machine. The order below is the
+order the dependencies force, and the first step is the one that decides
+whether any of it is testable by somebody else.
+
+**1. Email, before anything.** A deployed app with `EMAIL_TRANSPORT=console`
+refuses to start, by design — and if it did start, nobody could sign in,
+because the magic link would be in a server log nobody reads. A transport is a
+second file in `src/lib/email/` and one environment variable. It needs a
+**domain** you control, with SPF, DKIM and DMARC on it. Until this exists,
+remote testing is not blocked by the deploy; it is blocked by this.
+
+**2. A branch of its own.** `production` has never been migrated. Branch it
+from `dev` in Neon, or start it empty, and then:
+
+```bash
+DATABASE_URL='<direct host of the new branch>' npm run db:migrate
+DATABASE_URL='<direct host of the new branch>' npm run db:seed      # optional
+```
+
+Thirty-five migrations apply in order against an empty database. Whether to
+seed is a judgement: the bundle's 136 candidates make every screen look like a
+product, and they also mean a real signup is sitting next to 136 fictional
+people. For a demo with somebody who needs to see what a full pipeline looks
+like, seed it. For a dress rehearsal of the real thing, do not.
+
+**Do not point `db:check` or `db:smoke` at it.** Both write, and the second
+is only mostly tidy. They belong on a scratch branch — which is also now true
+of `dev`, since it has real accounts in it.
+
+**3. Deploy.** `next.config.ts` already sets `output: "standalone"`, which is
+what makes a source deploy work without a hand-written Dockerfile:
+
+```bash
+gcloud run deploy cat-web --source . --region us-central1 \
+  --set-env-vars NODE_ENV=production,EMAIL_TRANSPORT=<yours> \
+  --set-secrets DATABASE_URL=cat-database-url:latest,AUTH_SECRET=cat-auth-secret:latest
+```
+
+`DATABASE_URL` is the **pooled** host here — the opposite of the migrate step
+above — because every Cloud Run instance keeps its own small pool and Neon's
+pooler is what stops them adding up. `AUTH_SECRET` must be different from the
+local one: changing it signs everybody out, which is all it does, and sharing
+it between environments means a cookie from one is valid in the other.
+
+**4. A staff seat, from the command line.** There is no signup for platform
+staff and there should never be one:
+
+```bash
+DATABASE_URL='<direct host>' npm run admin add her@address "Her Name" owner
+```
+
+She signs in with that address and the seat binds. Without it, nobody can
+verify a school, and an unverified school cannot post a role — so an empty
+production database with no staff seat is a product where nothing can happen.
+
+**5. What she will hit first.** A school she registers waits for verification;
+a role cannot go live until it is verified; an invited colleague arrives
+confirmed but a self-registered one does not. All three are decision 8 working
+as intended, and all three look like the product being broken if nobody says
+so in advance.
+
 ## Two things to know before changing this code
 
 **A view's columns all type as nullable.** Postgres cannot prove otherwise
@@ -115,8 +178,8 @@ modules the app bundles, with no build step.
 ## Checks
 
 ```bash
-npm run db:check        # what the schema refuses (139 assertions, rolled back)
-npm run db:smoke        # the data layer, signup, profiles, postings, applying (126 checks)
+npm run db:check        # what the schema refuses (247 assertions, rolled back)
+npm run db:smoke        # the data layer, signup, profiles, postings, applying (187 checks)
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run db:doctor       # where this database stands, and what to run next
 npx tsc --noEmit

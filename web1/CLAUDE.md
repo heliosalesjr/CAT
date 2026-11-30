@@ -81,17 +81,21 @@ Schools must be able to turn ranking off entirely and view candidates unordered.
 ## Core entities
 
 `School` (has many `User` with roles hr / principal / coordinator, each belonging to exactly
-one school) · `Candidate` — **not** `Teacher`: a third of the postings are leadership or
+one school; has one or more `Campus`, and a role is opened at a campus rather than at the
+school — `schools.city` is the institution's postal address, not where a job is) ·
+`Candidate` — **not** `Teacher`: a third of the postings are leadership or
 student-support roles and not everyone who applies teaches. `teacher` survives as a value of
 `role_family`, where it means a classroom post. A candidate declares one or more role families
 and may carry a `specialism` instead of subjects ·
-`JobPosting` (belongs to School, tied to a Plan tier, carries `rankingCriteria`) ·
+`JobPosting` (belongs to a Campus of a School, tied to a Plan tier, carries
+`rankingCriteria`) ·
 `Application` (Candidate + JobPosting; mandatory stages applied → screening → interview →
 offer → hired/rejected/withdrawn; carries `criterionScores` and `criterionNotes`) ·
 `Document` (diploma / teaching_certificate / passport / transcript / background_check /
 reference_letter) · `Reference` (with verification status) · `Interview` (linked to a Google
 Calendar event) · `Message` (governed by rule 1) · `Plan` / `Subscription` (Stripe) ·
-`Notification`
+`Notification` · `Degree` (a candidate holds every degree they have, highest first; the
+`highestDegree` pair on the candidate is derived from the top of that list)
 
 One actor has no account at all and still changes things: a `Referee` reaches the product
 through a one-time link, with nothing to sign up for.

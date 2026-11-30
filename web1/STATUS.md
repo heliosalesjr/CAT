@@ -1,4 +1,4 @@
-# Where this is, 2026-11-02
+# Where this is, 2026-11-30
 
 A map, not a tour. `CLAUDE.md` says what the product is, `db/DECISIONS.md` why
 the schema is shaped as it is, `db/README.md` how the database and data layer
@@ -10,14 +10,18 @@ something that is already there, or trusting a screen that is a mockup.
 
 ## In one paragraph
 
-The loop closes. A candidate signs up with a magic link, fills in a profile,
-browses live roles and applies; the school sees them in the pipeline and moves
-them along or ends it with a reason the candidate reads. A founder verifies
-the school that made the role possible, and the school's own dashboard is now
-the school's own data, honest empty states included. **What is still missing
-is the ranking itself** — an application is born unscored and waits for a job
-that does not exist yet — and one of the three original dashboards is still
-the sample bundle rather than the signed-in person's data.
+The loop closes and both sides can now run themselves. A candidate signs up
+with a magic link, fills in a profile that asks the questions the co-founder
+actually wants asked, browses live roles and applies; the school sees them in
+the pipeline and moves them along or ends it with a reason the candidate
+reads. A school now administers itself — its team, who may do what, invites,
+its own public page and its campuses — without anybody touching SQL, and a
+role is opened at a campus rather than at "the school". A founder verifies
+schools and confirms people from `/admin`. **What is still missing is the
+ranking itself** — an application is born unscored and waits for a job that
+does not exist yet — **and nothing can be tested by anyone who is not sitting
+at this machine**, because magic links are printed to the terminal and there
+is no email transport. That second one is now the thing in the way.
 
 ## Routes, and what is real
 
@@ -27,14 +31,17 @@ the sample bundle rather than the signed-in person's data.
 | `/signup` | — | Real. Picks a side, takes an address, sends the link |
 | `/signup/finish` | database | Real. Candidate or school, three school paths |
 | `/signup/done` | database | Real. Shows the person their own completeness |
-| `/admin` | database | Real. Staff queues: verify school, confirm user, prove domain |
+| `/invite/[token]` | database | Real. Where a colleague's invite lands; accepting creates them already confirmed |
+| `/admin` | database | Real. Staff queues, plus who administers each school |
+| `/dashboard/school` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
+| `/dashboard/school/team` | database | Real. Roles, per-person permissions, invites, removal |
+| `/dashboard/school/profile` | database | Real. The school's own page and its campuses. Needs `edit_school` |
 | `/dashboard/school/postings` | database | Real. The school's own roles |
-| `/dashboard/school/postings/[id]` | database | Real. The pipeline for one role, one step at a time |
-| `/dashboard/teacher/jobs` | database | Real. Live roles, why you cannot apply, and where your applications stand |
-| `/dashboard/school/postings/new` | database | Real. The role form with the ordered criteria picker |
-| `/dashboard/teacher/profile` | database **and** bundle | Real when signed in as a candidate; `?view=` renders the bundle read-only for demos |
-| `/dashboard/school` | database **and** bundle | Real when signed in as a school user; `?view=` renders the bundle read-only for demos |
-| `/dashboard/teacher` | database **and** bundle | Real when signed in as a candidate; `?view=` renders the bundle read-only for demos |
+| `/dashboard/school/postings/new` | database | Real. The role form, with the campus picker when there is a choice |
+| `/dashboard/school/postings/[id]` | database | Real. The pipeline for one role, and the only edit a live role has: its campus |
+| `/dashboard/teacher` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
+| `/dashboard/teacher/jobs` | database | Real. Live roles, why you cannot apply, where your applications stand |
+| `/dashboard/teacher/profile` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
 | `/dashboard/shortlists` | **bundle only** | Mockup, and the ranking showcase |
 | `/hero-lab` | — | Design scratchpad |
 
@@ -73,6 +80,41 @@ schedules one, and no recommendations because the matching job does not
 exist. A candidate with nothing yet — no application, nothing uploaded, nobody
 named — gets the first-day screen, which is the state every real account starts
 in.
+
+## What November added, and why it is where it is
+
+Two weeks of the co-founder using the product and saying what it could not do.
+Each of these started as a sentence from her and ended as a rule in SQL.
+
+**The school administers itself.** `/dashboard/school/team` changes roles,
+hands out or takes back individual permissions, invites colleagues and removes
+people. Nothing here was reachable before without a psql prompt, and
+`roleForJoiner` had been promising it since 0016: the first person at a school
+arrives as HR, everybody after as a coordinator, "elevated by an admin who is
+already there". There was nowhere for that admin to do it.
+
+**A permission, not a rank.** The ask was "the person with most status among
+the users". This schema has no status, so `edit_school` (0029) was added as the
+ninth permission: it starts with HR and can be handed to exactly one other
+person without handing them the team as well. The per-person delta that makes
+that possible is from 0002 and had never been written from the product either.
+
+**A role is somewhere.** `school_campuses` (0030), because her school runs two
+campuses and `schools.city` can only hold one. Every school has at least one
+campus; a school with one is never asked to choose. `schools.city` stays, and
+is now the postal address of the institution rather than where a job is.
+
+**The candidate profile asks what she wants asked.** Every degree rather than
+the highest (0023), a short bio in place of the headline, date of birth, gender
+and personal website (0024), continents rather than free-text regions (0025), a
+teaching certificate that only counts for a classroom post (0025), and a
+household split into a partner and children with `dependents` derived from the
+two (0024).
+
+**A package is describable.** Housing has three answers rather than two, and
+pay may be stated gross and net (0035). A housing allowance used to be stored
+as "no housing", which is the answer most likely to lose a candidate comparing
+two offers.
 
 ## What the database refuses on its own
 
@@ -120,13 +162,14 @@ button, a script — inherits every rule for free.
 | Access logs are append-only | `0014` | triggers on `document_access_log`, `audit_log` |
 | Completeness is computed, never written by the app | `0018` | `candidates_set_completeness` |
 
-Thirty-one triggers in total. `db/check.mjs` asserts the refusals.
+Thirty-six triggers, eighty-five functions, eighteen views and twenty enums
+across thirty-five migrations. `db/check.mjs` asserts the refusals.
 
 ## What is checked, and how
 
 ```bash
-npm run db:check        # 139 assertions about what the schema refuses
-npm run db:smoke        # 144 assertions about the TypeScript that talks to it
+npm run db:check        # 247 assertions about what the schema refuses
+npm run db:smoke        # 187 assertions about the TypeScript that talks to it
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npx tsc --noEmit        # needs a build first: Next generates PageProps
 ```
@@ -137,25 +180,43 @@ proves things work passes against a schema with every constraint dropped.
 The whole set has been run against Neon on PostgreSQL 18.6, not only against
 the local 16.2.
 
+**`db:check` stops at the first failure on purpose** — one broken invariant
+makes everything after it meaningless — which means a single stale assertion
+hides every section below it. That happened: check 7 asserted that no
+candidate carries a generated id, which stopped being true the first time
+somebody signed up, and five whole sections went unchecked for days. Any
+assertion that counts rows in seeded data is the next one to do this. Sections
+18 to 23 therefore build their own school, their own users and their own
+postings rather than borrowing the bundle's.
+
 ## What is not built
 
-Roughly in the order it will hurt:
+Roughly in the order it will hurt, and the first one has moved to the top
+because of who needs to use this next.
 
+- **Email, and with it everything remote.** `EMAIL_TRANSPORT=console` prints
+  to the terminal and writes the link to `.next/last-email-link`
+  (`npm run signin`). There is no second transport: `selectSender()` throws on
+  any other value, and refuses `console` outright when `NODE_ENV` is
+  production. Until a provider exists, **nobody who is not at this keyboard
+  can sign in** — not the co-founder, not a school, not a candidate. A real
+  transport needs a verified domain, not an address.
 - **The ranking itself.** Every application is born
   `rankable = false, not_rankable_reason = 'awaiting_ranking'` and nothing
   flips it. The weights, the criteria and the explainability rules are all
   settled; what is missing is the job that scores an application against the
   ten criteria and writes `criterion_scores`, `criterion_notes` and
   `ai_rank_score`. Until it exists every pipeline is in applied order.
-- **The last mockup dashboard**, above: `/dashboard/shortlists`.
+- **The last mockup dashboard**: `/dashboard/shortlists`.
+- **Editing a role after it is open.** Only the campus can be changed
+  (`job_posting_set_campus`, 0035). Title, salary, housing, criteria — all of
+  it needs the role recreating. The function is the pattern to copy.
+- **Uploads.** Photo, video and documents all need Cloud Storage. The buttons
+  are disabled and the missing points show honestly in completeness. The
+  profile header says so in words rather than pretending.
 - **Interviews.** The table exists from 0008 and nothing writes to it, so the
   real teacher dashboard omits the zone the bundle draws rather than render an
   empty one. Scheduling is what is missing, not the schema.
-- **Email.** `EMAIL_TRANSPORT=console` prints to the terminal and writes the
-  link to `.next/last-email-link` (`npm run signin`). It refuses to start in
-  production. A real transport needs a verified domain, not an address.
-- **Uploads.** Photo, video and documents all need Cloud Storage. The buttons
-  are disabled and the missing points show honestly in completeness.
 - **Billing by enrollment.** Settled on 2026-10-27 and not implemented:
   `0009_billing` still measures job postings. Nobody is billed yet.
 - **Privacy and terms pages.** The words are in `docs/legal-drafts.md`; the
@@ -164,6 +225,12 @@ Roughly in the order it will hurt:
   not offer them.
 - **Reference requests from the UI.** `0013` has the whole token flow; nothing
   calls it yet.
+- **Inviting is issued but not delivered.** `/dashboard/school/team` mints the
+  link and shows it once for the inviter to send by hand, because of the email
+  gap above. The accept route is real.
+- **A school user cannot be given a per-person grant from the staff side.**
+  `/admin` changes roles; `platform_set_school_user_grant` exists and has no
+  screen.
 
 ## Five defects in the sample bundle, found by running it
 
@@ -217,9 +284,41 @@ and check each one has a rule in `dashboard.css` or `globals.css`. Ten names
 survive it as deliberate hooks — `queue`, `pipe-meta`, `health-primary`,
 `cp-available` and similar — because a parent rule does their layout.
 
+**An enum array comes back as a string unless somebody says otherwise.**
+node-postgres parses `text[]` and knows nothing about `curriculum[]`, so it
+handed back the literal `'{IB_DP,AP}'` while the generated type said
+`Curriculum[]`. Nothing threw. The profile form read it as empty, rendered no
+curricula ticked, and the next save wrote that empty list back over the row —
+a silent data loss that had been live for an unknown number of saves.
+`client.ts` now discovers every enum array's oid once per process and gives it
+the `text[]` parser; `db:smoke` asserts it, because only a check can hold it
+in place. Any new enum array is covered automatically; any new type that pg
+does not know is the same trap.
+
+**A rule that lives in application code is a rule with a back door.** Two of
+them were found in one afternoon by the check suite: a school created after
+campuses existed had none, and a posting inserted by anything other than
+`createPosting` was at no campus. Both were defaults written in TypeScript.
+They are triggers now (0031, 0032), and the `COALESCE` that used to do it in
+the insert was deleted rather than left as a second mechanism.
+
+**Dev serves a stale stylesheet under the same URL.** Turbopack's CSS chunk
+keeps its name across recompiles, so the browser can hold an old copy while
+the file on disk is right. Two "it did not change" reports were this. Worth
+checking the compiled chunk in `.next/dev/static/chunks/` before believing a
+style is broken — and worth not writing layout as one rule out-specifying
+another, which is what made the stale copy look plausible.
+
 **`npm run` is always from `web1/`.** There is no `package.json` at the repo
 root.
 
 **Migrations are files, so going live is `db:migrate` against a clean branch.**
 Neon branches do not merge schema back. `dev` is where the work happens;
-`production` has never been migrated.
+`production` has never been migrated. Thirty-five files apply in order against
+an empty database, and `db:seed` loads the bundle afterwards.
+
+**`dev` is no longer a clean room.** It holds three real candidate signups,
+one real school user and a campus somebody added by hand, mixed in with the
+bundle. That is what broke two check sections, and it is the argument for
+`db:check` and `db:smoke` pointing at a scratch branch rather than at the
+database the product is being used on.
