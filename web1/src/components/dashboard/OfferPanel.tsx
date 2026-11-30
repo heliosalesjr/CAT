@@ -104,10 +104,19 @@ function buildTerms(a: CandidateApplication, ctx: OfferContext): Term[] {
     });
   }
 
+  // An allowance is neither "provided" nor "not provided", and reading as
+  // the second was the thing most likely to lose somebody comparing offers.
   out.push({
     label: "Housing",
-    value: a.housingProvided ? "Provided" : "Not provided",
-    tone: a.housingProvided ? "ok" : "watch",
+    value:
+      a.housing === "provided"
+        ? "Provided"
+        : a.housing === "stipend"
+          ? a.housingStipendUsd
+            ? `$${a.housingStipendUsd.toLocaleString()} a month towards it`
+            : "An allowance towards it"
+          : "Not provided",
+    tone: a.housing === "none" ? "watch" : "ok",
   });
 
   const covered = a.dependentTuitionCovered;

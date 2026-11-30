@@ -63,45 +63,58 @@ export async function createPosting(input: {
        division, grade_levels, curriculum_required, employment_type,
        academic_year, status, likelihood, apply_by_date, start_date,
        contract_length_years, openings_available, min_years_experience,
-       excluded_nationalities, cover_letter_required, salary_min_usd,
-       salary_max_usd, housing_provided, dependent_tuition_covered,
-       ranking_criteria, ai_ranking_enabled, posted_at
+       excluded_nationalities, cover_letter_required,
+       salary_min_usd, salary_max_usd, salary_net_min_usd, salary_net_max_usd,
+       housing, housing_stipend_usd, dependent_tuition_covered,
+       alternate_titles, ranking_criteria, ai_ranking_enabled, campus_id,
+       posted_at
      ) VALUES (
        $1, $2, $3, $4, $5, $6,
        $7, $8, $9, $10,
        $11, $12, $13, $14, $15,
        $16, $17, $18,
-       $19, $20, $21,
-       $22, $23, $24,
-       $25, $26, CASE WHEN $12 = 'posted'::job_posting_status THEN now() END
+       $19, $20,
+       $21, $22, $23, $24,
+       $25, $26, $27,
+       -- $31 (campus) may be null, and null means "the school's default":
+       -- that is what a school with one campus sends, because the form never
+       -- asked. 0032 fills it in and 0030 refuses one belonging to another
+       -- school, so neither is this query's business.
+       $28, $29, $30, $31,
+       CASE WHEN $12 = 'posted'::job_posting_status THEN now() END
      ) RETURNING *`,
     [
-      input.schoolId,
-      input.createdById,
-      p.title,
-      p.roleFamily,
-      p.subjects,
-      p.specialisms,
-      p.division,
-      p.gradeLevels,
-      p.curriculumRequired,
-      p.employmentType,
-      p.academicYear,
-      p.status,
-      p.likelihood,
-      p.applyByDate,
-      p.startDate,
-      p.contractLengthYears,
-      p.openingsAvailable,
-      p.minYearsExperience,
-      p.excludedNationalities,
-      p.coverLetterRequired,
-      p.salaryMinUsd,
-      p.salaryMaxUsd,
-      p.housingProvided,
-      p.dependentTuitionCovered,
-      p.rankingCriteria,
-      input.aiRankingEnabled,
+      input.schoolId,          // $1
+      input.createdById,       // $2
+      p.title,                 // $3
+      p.roleFamily,            // $4
+      p.subjects,              // $5
+      p.specialisms,           // $6
+      p.division,              // $7
+      p.gradeLevels,           // $8
+      p.curriculumRequired,    // $9
+      p.employmentType,        // $10
+      p.academicYear,          // $11
+      p.status,                // $12
+      p.likelihood,            // $13
+      p.applyByDate,           // $14
+      p.startDate,             // $15
+      p.contractLengthYears,   // $16
+      p.openingsAvailable,     // $17
+      p.minYearsExperience,    // $18
+      p.excludedNationalities, // $19
+      p.coverLetterRequired,   // $20
+      p.salaryMinUsd,          // $21
+      p.salaryMaxUsd,          // $22
+      p.salaryNetMinUsd,       // $23
+      p.salaryNetMaxUsd,       // $24
+      p.housing,               // $25
+      p.housingStipendUsd,     // $26
+      p.dependentTuitionCovered, // $27
+      p.alternateTitles,       // $28
+      p.rankingCriteria,       // $29
+      input.aiRankingEnabled,  // $30
+      p.campusId,              // $31
     ],
   );
 }
@@ -176,4 +189,50 @@ export async function postingsWithPipeline(schoolId: string): Promise<PostingWit
     closed: n(r.closed),
     owedResponse: n(r.owedResponse),
   }));
+}
+
+/* ------------------------------------------------------------- where a role is */
+
+export type PostingLocation = {
+  postingId: string;
+  campusName: string | null;
+  city: string | null;
+  country: string | null;
+  schoolHasCampuses: boolean;
+};
+
+/**
+ * Where each of these roles actually is, from `posting_locations` (0030).
+ *
+ * Asked for a list of postings in one query rather than per row: the open
+ * roles screen shows fifty of them, and fifty round trips to learn fifty
+ * cities is the kind of thing that only hurts once there are real schools.
+ */
+export async function locationsOf(postingIds: string[]): Promise<Map<string, PostingLocation>> {
+  if (!postingIds.length) return new Map();
+  const rows = await query<{
+    posting_id: string;
+    campus_name: string | null;
+    city: string | null;
+    country: string | null;
+    school_has_campuses: boolean;
+  }>(
+    `SELECT posting_id, campus_name, city, country, school_has_campuses
+     FROM   posting_locations WHERE posting_id = ANY($1)`,
+    [postingIds],
+  );
+  return new Map(rows.map((r) => [r.postingId, r as PostingLocation]));
+}
+
+/** Moving a role to another campus. Every rule is in the function (0035). */
+export async function setPostingCampus(
+  actorSchoolUserId: string,
+  postingId: string,
+  campusId: string,
+): Promise<string> {
+  return scalar<string>(`SELECT job_posting_set_campus($1, $2, $3)`, [
+    actorSchoolUserId,
+    postingId,
+    campusId,
+  ]);
 }

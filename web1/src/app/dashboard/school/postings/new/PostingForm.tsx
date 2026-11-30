@@ -7,6 +7,7 @@ import {
   CURRICULA,
   DIVISIONS,
   EMPLOYMENT_TYPES,
+  HOUSING,
   GRADE_LEVELS,
   LIKELIHOODS,
   ROLE_FAMILIES,
@@ -29,18 +30,25 @@ export function PostingForm({
   specialismOptions,
   canPublish,
   rankingAllowed,
+  campuses,
 }: {
   criteria: CriterionOption[];
   subjectOptions: Option[];
   specialismOptions: Option[];
   canPublish: boolean;
   rankingAllowed: boolean;
+  /** Open campuses, the default first. One of them means no question. */
+  campuses: { id: string; name: string; city: string | null }[];
 }) {
   const [state, action, pending] = useActionState<PostingState, FormData>(
     createPostingAction,
     null,
   );
   const [roleFamily, setRoleFamily] = useState("teacher");
+  const [housing, setHousing] = useState<"none" | "provided" | "stipend">("none");
+  // Names for one role. The first row is the title above; these are the
+  // others it should also be found under.
+  const [alternates, setAlternates] = useState<string[]>([]);
 
   const problem = (field: string) =>
     state && "problems" in state
@@ -61,7 +69,54 @@ export function PostingForm({
           <span>Title</span>
           <input name="title" required maxLength={200} placeholder="DP Chemistry Teacher" />
           {problem("title") && <span className="su-bad">{problem("title")}</span>}
+          <span className="su-hint">
+            The one the role is advertised under. If it is known by another
+            name, add it below rather than squeezing both in here.
+          </span>
         </label>
+
+        {/* One role, more than one name. A candidate searching "Deputy
+            Principal" has to reach a posting titled "Head of Secondary" —
+            these are what it is also found under, not extra jobs. */}
+        <div className="su-field">
+          <span>Also known as</span>
+          {alternates.map((t, i) => (
+            <span key={i} className="np-alt">
+              <label className="sr-only" htmlFor={`alt-${i}`}>
+                Another name for this role
+              </label>
+              <input
+                id={`alt-${i}`}
+                name="alternateTitles"
+                value={t}
+                maxLength={200}
+                placeholder="Deputy Principal"
+                onChange={(e) =>
+                  setAlternates(alternates.map((x, j) => (j === i ? e.target.value : x)))
+                }
+              />
+              <button
+                type="button"
+                className="tm-drop"
+                onClick={() => setAlternates(alternates.filter((_, j) => j !== i))}
+              >
+                Remove
+              </button>
+            </span>
+          ))}
+          <span>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => setAlternates([...alternates, ""])}
+            >
+              {alternates.length ? "Add another name" : "Add another name for this role"}
+            </button>
+          </span>
+          {problem("alternateTitles") && (
+            <span className="su-bad">{problem("alternateTitles")}</span>
+          )}
+        </div>
 
         <fieldset className="np-fieldset">
           <legend className="su-field"><span>Kind of post</span></legend>
@@ -107,6 +162,44 @@ export function PostingForm({
             problem={problem("specialisms")}
           />
         )}
+
+        {/* The form always says where the role will be, and asks only when
+            there is something to ask. Hiding the field outright for a school
+            with one campus meant "no choice" and "the field failed to render"
+            looked identical — which is exactly how it was first reported. */}
+        <label className="su-field">
+          <span>Campus</span>
+          {campuses.length > 1 ? (
+            <>
+              <select name="campusId" defaultValue={campuses[0]?.id ?? ""}>
+                {campuses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.city && c.city !== c.name ? `${c.name} — ${c.city}` : c.name}
+                  </option>
+                ))}
+              </select>
+              <span className="su-hint">
+                Where this role actually is. It is what a candidate reads first,
+                and what they are deciding to move to.
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="su-static">
+                {campuses[0]
+                  ? [campuses[0].name, campuses[0].city].filter(
+                      (v, i, a) => v && a.indexOf(v) === i,
+                    ).join(" · ")
+                  : "Your school's address"}
+              </span>
+              <span className="su-hint">
+                Your only campus, so there is nothing to choose.{" "}
+                <a href="/dashboard/school/profile">Add another</a> and this
+                becomes a question on every role.
+              </span>
+            </>
+          )}
+        </label>
 
         <div className="su-fields two">
           <label className="su-field">
@@ -218,8 +311,9 @@ export function PostingForm({
 
         <div className="su-fields two">
           <label className="su-field">
-            <span>Salary from, USD</span>
+            <span>Gross salary from, USD</span>
             <input type="number" name="salaryMinUsd" min={0} />
+            <span className="su-hint">Before tax, which is what a school quotes.</span>
           </label>
           <label className="su-field" data-bad={problem("salaryMaxUsd") || undefined}>
             <span>to</span>
@@ -228,20 +322,71 @@ export function PostingForm({
           </label>
         </div>
 
+        {/* Both, because they are not the same question. A teacher compares
+            take-home across countries whose tax takes very different bites;
+            a school knows the gross figure it budgeted. Either may be left
+            empty, and the database refuses a net figure above the gross. */}
         <div className="su-fields two">
           <label className="su-field">
-            <span>Dependents whose tuition is covered</span>
-            <input type="number" name="dependentTuitionCovered" min={0} defaultValue={0} />
+            <span>Net salary from, USD</span>
+            <input type="number" name="salaryNetMinUsd" min={0} />
             <span className="su-hint">
-              A number, not a yes. Candidates compare it against their own
-              dependents.
+              Take-home, after local tax. This is the figure candidates compare.
             </span>
           </label>
-          <label className="pf-bool" style={{ alignSelf: "end", paddingBottom: 10 }}>
-            <input type="checkbox" name="housingProvided" />
-            <span>Housing provided</span>
+          <label className="su-field" data-bad={problem("salaryNetMaxUsd") || undefined}>
+            <span>to</span>
+            <input type="number" name="salaryNetMaxUsd" min={0} />
+            {problem("salaryNetMaxUsd") && (
+              <span className="su-bad">{problem("salaryNetMaxUsd")}</span>
+            )}
           </label>
         </div>
+
+        {/* Housing has three answers in this market and used to have two. A
+            stipend saved as "no housing" is the answer most likely to lose a
+            candidate who was comparing two offers. */}
+        <fieldset className="su-field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend><span>Housing</span></legend>
+          <div className="su-sides" style={{ marginTop: 8 }}>
+            {HOUSING.map((h) => (
+              <label key={h.value} className="su-side" data-chosen={housing === h.value || undefined}>
+                <input
+                  type="radio"
+                  name="housing"
+                  value={h.value}
+                  checked={housing === h.value}
+                  onChange={() => setHousing(h.value)}
+                />
+                <strong>{h.label}</strong>
+                <span>{h.blurb}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {housing === "stipend" && (
+          <label className="su-field" data-bad={problem("housingStipendUsd") || undefined}>
+            <span>Housing allowance, USD a month</span>
+            <input type="number" name="housingStipendUsd" min={0} />
+            {problem("housingStipendUsd") && (
+              <span className="su-bad">{problem("housingStipendUsd")}</span>
+            )}
+            <span className="su-hint">
+              Monthly, so it can be read against local rent rather than against
+              another school&rsquo;s annual figure.
+            </span>
+          </label>
+        )}
+
+        <label className="su-field">
+          <span>Dependents whose tuition is covered</span>
+          <input type="number" name="dependentTuitionCovered" min={0} defaultValue={0} />
+          <span className="su-hint">
+            A number, not a yes. Candidates compare it against their own
+            dependents.
+          </span>
+        </label>
       </section>
 
       <section className="dash-section">

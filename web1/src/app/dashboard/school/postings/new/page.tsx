@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { schoolUserHas } from "@/lib/db/actors";
 import { practiceOptions } from "@/lib/db/candidates";
+import { campusesAt } from "@/lib/db/school-profile";
 import { criteriaCatalog, planAllowsRanking } from "@/lib/db/postings";
 import { one } from "@/lib/db/client";
 import type { SchoolsRow } from "@/lib/db/schema";
@@ -18,7 +19,7 @@ export default async function NewPostingPage() {
   if (!actor) redirect(signInPath("/dashboard/school/postings/new"));
   if (actor.type !== "school_user") redirect("/dashboard/teacher");
 
-  const [school, mayPost, criteria, subjects, specialisms, rankingAllowed] =
+  const [school, mayPost, criteria, subjects, specialisms, rankingAllowed, campuses] =
     await Promise.all([
       one<SchoolsRow>(`SELECT * FROM schools WHERE id = $1`, [actor.schoolId]),
       schoolUserHas(actor.id, "post_jobs"),
@@ -26,6 +27,7 @@ export default async function NewPostingPage() {
       practiceOptions("subject"),
       practiceOptions("specialism"),
       planAllowsRanking(actor.schoolId),
+      campusesAt(actor.schoolId),
     ]);
 
   if (!mayPost) {
@@ -82,6 +84,11 @@ export default async function NewPostingPage() {
         specialismOptions={specialisms.map((o) => ({ id: o.id, label: o.label }))}
         canPublish={verified}
         rankingAllowed={rankingAllowed}
+        campuses={campuses.map((c) => ({
+          id: String(c.id),
+          name: String(c.name),
+          city: c.city,
+        }))}
       />
     </main>
   );

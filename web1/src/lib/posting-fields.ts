@@ -36,7 +36,7 @@ export const ROLE_FAMILIES: { value: RoleFamily; label: string; blurb: string }[
 export const EMPLOYMENT_TYPES: { value: EmploymentType; label: string }[] = [
   { value: "full_time", label: "Full time" },
   { value: "part_time", label: "Part time" },
-  { value: "fractional", label: "Fractional" },
+  { value: "substitute", label: "Substitute" },
 ];
 
 export const LIKELIHOODS: { value: Likelihood; label: string; blurb: string }[] = [
@@ -44,6 +44,13 @@ export const LIKELIHOODS: { value: Likelihood; label: string; blurb: string }[] 
   { value: "probable", label: "Probable", blurb: "Expected, not yet confirmed." },
   { value: "possible", label: "Possible", blurb: "Depends on enrolment or a resignation." },
 ];
+
+/** 0035's enum. A stipend is not "no housing", which is what it used to be. */
+export const HOUSING = [
+  { value: "provided", label: "The school houses you", blurb: "An apartment or house, arranged and paid for." },
+  { value: "stipend", label: "A housing allowance", blurb: "You find your own; the school pays towards it." },
+  { value: "none", label: "No housing", blurb: "Neither, and the salary stands alone." },
+] as const;
 
 export const DIVISIONS = [
   { value: "early_years", label: "Early years" },
@@ -96,10 +103,23 @@ export type PostingInput = {
   coverLetterRequired: boolean;
   salaryMinUsd: number | null;
   salaryMaxUsd: number | null;
-  housingProvided: boolean;
   dependentTuitionCovered: number;
   rankingCriteria: string[];
+  /** Names for one role, so the other one finds it. `title` is the one shown. */
+  alternateTitles: string[];
+  housing: "none" | "provided" | "stipend";
+  housingStipendUsd: number | null;
+  /** Take-home, which is what a teacher compares; the pair above is gross. */
+  salaryNetMinUsd: number | null;
+  salaryNetMaxUsd: number | null;
   status: JobPostingStatus;
+  /**
+   * Which campus the role is at. Null means the school's default, which is
+   * what a school with one campus always sends — the form does not ask them.
+   * That the campus belongs to this school is the database's to check (0030),
+   * not this parser's: it would need a query to know.
+   */
+  campusId: string | null;
 };
 
 export type ParsedPosting =
@@ -167,6 +187,45 @@ export function parsePostingForm(form: FormData): ParsedPosting {
   const salaryMaxUsd = whole("salaryMaxUsd", "The salary ceiling", 0, null);
   if (salaryMinUsd !== null && salaryMaxUsd !== null && salaryMaxUsd < salaryMinUsd) {
     problems.push({ field: "salaryMaxUsd", message: "is below the figure you start at" });
+  }
+
+  const campusId = str("campusId") || null;
+
+  // Names for one role. The displayed title is excluded so a posting cannot
+  // list itself twice, and a blank row somebody added and left is dropped.
+  const alternateTitles = [
+    ...new Set(
+      form
+        .getAll("alternateTitles")
+        .filter((v): v is string => typeof v === "string")
+        .map((v) => v.trim())
+        .filter((v) => v !== "" && v.toLowerCase() !== title.toLowerCase()),
+    ),
+  ];
+  if (alternateTitles.some((t) => t.length > 200)) {
+    problems.push({ field: "alternateTitles", message: "one of these is too long" });
+  }
+
+  const housingRaw = str("housing") || "none";
+  const housing = (["none", "provided", "stipend"] as const).includes(
+    housingRaw as "none" | "provided" | "stipend",
+  )
+    ? (housingRaw as "none" | "provided" | "stipend")
+    : "none";
+  // The amount only exists for the answer it belongs to: the database has the
+  // same CHECK, and leaving a stale figure behind a changed answer is how a
+  // posting ends up promising money nobody meant to offer.
+  const housingStipendUsd = housing === "stipend"
+    ? whole("housingStipendUsd", "The housing allowance", 0, null)
+    : null;
+  if (housing === "stipend" && housingStipendUsd === null && str("housingStipendUsd")) {
+    // whole() already named the problem.
+  }
+
+  const salaryNetMinUsd = whole("salaryNetMinUsd", "The take-home floor", 0, null);
+  const salaryNetMaxUsd = whole("salaryNetMaxUsd", "The take-home ceiling", 0, null);
+  if (salaryNetMinUsd !== null && salaryNetMaxUsd !== null && salaryNetMaxUsd < salaryNetMinUsd) {
+    problems.push({ field: "salaryNetMaxUsd", message: "is below the figure you start at" });
   }
 
   const rankingCriteria = list("rankingCriteria");
@@ -246,10 +305,15 @@ export function parsePostingForm(form: FormData): ParsedPosting {
       coverLetterRequired: form.get("coverLetterRequired") === "on",
       salaryMinUsd,
       salaryMaxUsd,
-      housingProvided: form.get("housingProvided") === "on",
+      alternateTitles,
+      housing,
+      housingStipendUsd,
+      salaryNetMinUsd,
+      salaryNetMaxUsd,
       dependentTuitionCovered,
       rankingCriteria,
       status: status as JobPostingStatus,
+      campusId,
     },
   };
 }

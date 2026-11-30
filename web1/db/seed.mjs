@@ -312,7 +312,7 @@ const SEEDED = ['document_access_log', 'audit_log', 'notifications', 'messages',
   'interviews', 'references_', 'documents', 'application_stage_history', 'applications',
   'job_postings', 'criteria_catalog', 'school_user_grants',
   'school_user_invites', 'school_email_domains', 'school_users', 'platform_users',
-  'candidate_degrees', 'candidate_role_families', 'candidates',
+  'school_campuses', 'candidate_degrees', 'candidate_role_families', 'candidates',
   'subscriptions', 'schools', 'plans', 'platform_settings'];
 
 /** The bundle's word for the person, in the schema's vocabulary. */
@@ -648,6 +648,13 @@ try {
   await one('per-user permission deltas recorded', 'SELECT count(*) FROM school_user_grants', grants.length);
   await one('role families declared', 'SELECT count(*) FROM candidate_role_families',
     declarations.length);
+  // 0031 and 0032 make these true by construction; the assertions are here
+  // because a trigger that stops firing is silent.
+  await one('schools with no campus',
+    `SELECT count(*) FROM schools s WHERE NOT EXISTS (
+       SELECT 1 FROM school_campuses c WHERE c.school_id = s.id AND c.is_primary)`, 0);
+  await one('postings at no campus',
+    'SELECT count(*) FROM job_postings WHERE campus_id IS NULL', 0);
   await one('regions outside the six continents',
     `SELECT count(*) FROM candidates c
      WHERE EXISTS (SELECT 1 FROM unnest(c.regions_worked) r

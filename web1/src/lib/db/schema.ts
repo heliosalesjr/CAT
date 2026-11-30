@@ -2,7 +2,7 @@
 // Regenerate with `npm run db:types` after every migration;
 // `npm run db:types:check` fails if this file has drifted.
 //
-// 48 relations, 19 enums.
+// 50 relations, 20 enums.
 
 export type Json =
   | string | number | boolean | null
@@ -77,7 +77,7 @@ export type DocumentType =
 export type EmploymentType =
   | "full_time"
   | "part_time"
-  | "fractional";
+  | "substitute";
 
 export type Gender =
   | "woman"
@@ -89,6 +89,11 @@ export type HighestDegree =
   | "bachelors"
   | "masters"
   | "doctorate";
+
+export type Housing =
+  | "none"
+  | "provided"
+  | "stipend";
 
 export type InterviewStatus =
   | "proposed"
@@ -117,7 +122,8 @@ export type Permission =
   | "move_stage"
   | "send_feedback"
   | "manage_billing"
-  | "edit_ranking_criteria";
+  | "edit_ranking_criteria"
+  | "edit_school";
 
 export type PlatformUserRole =
   | "owner"
@@ -239,6 +245,8 @@ export type CandidateApplicationsRow = {
   school_name: string | null;
   city: string | null;
   country: string | null;
+  campus_name: string | null;
+  school_has_campuses: boolean | null;
 };
 
 /** View `candidate_completeness_bands`. */
@@ -535,7 +543,6 @@ export type JobPostingsRow = {
   screening_questions: Json;
   salary_min_usd: number | null;
   salary_max_usd: number | null;
-  housing_provided: boolean;
   dependent_tuition_covered: number;
   ranking_criteria: string[];
   previous_ranking_criteria: string[] | null;
@@ -550,6 +557,13 @@ export type JobPostingsRow = {
   updated_at: Date;
   deleted_at: Date | null;
   specialisms: string[];
+  campus_id: string | null;
+  alternate_titles: string[];
+  housing: Housing;
+  housing_stipend_usd: number | null;
+  housing_provided: boolean | null;
+  salary_net_min_usd: number | null;
+  salary_net_max_usd: number | null;
 };
 
 /** Table `messages`. */
@@ -692,6 +706,17 @@ export type PostingApplicationsRow = {
   current_country: string | null;
 };
 
+/** View `posting_locations`. */
+export type PostingLocationsRow = {
+  posting_id: string | null;
+  school_id: string | null;
+  campus_id: string | null;
+  campus_name: string | null;
+  city: string | null;
+  country: string | null;
+  school_has_campuses: boolean | null;
+};
+
 /** Table `practice_catalog`. */
 export type PracticeCatalogRow = {
   id: string;
@@ -788,6 +813,20 @@ export type RolesRow = {
   code: SchoolUserRole;
   label: string;
   description: string | null;
+};
+
+/** Table `school_campuses`. */
+export type SchoolCampusesRow = {
+  id: string;
+  school_id: string;
+  name: string;
+  city: string | null;
+  country: string | null;
+  address_line: string | null;
+  timezone: string | null;
+  is_primary: boolean;
+  created_at: Date;
+  deleted_at: Date | null;
 };
 
 /** Table `school_email_domains`. */

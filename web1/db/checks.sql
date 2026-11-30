@@ -28,7 +28,11 @@ EXCEPTION
   -- a closed enum is one of the things this file is here to prove.
   WHEN raise_exception OR check_violation OR unique_violation
     OR not_null_violation OR foreign_key_violation
-    OR invalid_text_representation THEN
+    OR invalid_text_representation
+    -- A generated column refusing a direct write, which is 0035's whole
+    -- point: the boolean is a statement about the enum, not a second place
+    -- to write.
+    OR generated_always THEN
     IF SQLERRM LIKE 'FAIL%' THEN RAISE; END IF;
     RAISE NOTICE 'ok    % -- %', what, left(SQLERRM, 64);
 END $$;
@@ -977,3 +981,190 @@ SELECT check_refuses(
   '20 · the last administrator cannot sign their own permission away');
 SELECT check_assert(school_user_has('usr_perm_hr', 'manage_users'),
   '20 · ... and still holds it afterwards');
+
+-- ============ 21 · campuses and the school's own page (0029, 0030)
+
+-- Every school has exactly one default campus after the backfill, and a
+-- posting points at one rather than at a city on the school.
+SELECT check_assert((SELECT count(*) FROM schools s
+                     WHERE NOT EXISTS (SELECT 1 FROM school_campuses c
+                                       WHERE c.school_id = s.id AND c.is_primary
+                                         AND c.deleted_at IS NULL)) = 0,
+  '21 · every school has a default campus');
+SELECT check_assert((SELECT count(*) FROM job_postings WHERE campus_id IS NULL) = 0,
+  '21 · and every posting is at one');
+SELECT check_assert((SELECT city = 'Seoul' FROM posting_locations
+                     WHERE posting_id = 'job_his_chem'),
+  '21 · a posting reads its location from its campus');
+
+-- Who may describe the school.
+SELECT check_assert(school_user_has('usr_his_hr', 'edit_school'),
+  '21 · the role that set the school up may edit it');
+SELECT check_assert(NOT school_user_has('usr_his_head', 'edit_school'),
+  '21 · a principal may not, until somebody hands it to them');
+SELECT check_refuses($$SELECT school_assert_may_edit('usr_his_head', 'sch_hangang')$$,
+  '21 · ... and the database says so, not just the screen');
+SELECT check_refuses($$SELECT school_assert_may_edit('usr_cai_hr', 'sch_hangang')$$,
+  '21 · nor may an administrator of another school');
+
+-- 0028's delta reaches this permission too, which is the whole reason it is
+-- a permission rather than a rank.
+SELECT school_user_set_grant('usr_his_hr', 'usr_his_head', 'edit_school', true);
+SELECT check_assert(school_user_has('usr_his_head', 'edit_school'),
+  '21 · one person who is not HR can be given the school page');
+
+-- Adding, closing, and what a campus refuses. On a school of its own: the
+-- live database has real campuses now, and an assertion that counts rows at
+-- a seeded school is an assertion about somebody's afternoon.
+INSERT INTO schools (id, name, country, city, timezone, verification_status, verified_at)
+  VALUES ('sch_check_campus', 'Campus Test School', 'Testland', 'Testville', 'UTC',
+          'verified', now());
+INSERT INTO school_users (id, school_id, role, first_name, email,
+                          verified_at, verification_method)
+  VALUES ('usr_campus_hr', 'sch_check_campus', 'hr', 'Ada', 'ada@campus.test',
+          now(), 'manual'),
+         ('usr_campus_coord', 'sch_check_campus', 'coordinator', 'Bo', 'bo@campus.test',
+          now(), 'manual');
+
+SELECT check_assert((SELECT count(*) FROM school_campuses
+                     WHERE school_id = 'sch_check_campus' AND deleted_at IS NULL) = 1,
+  '21 · a school created now gets its default campus from the trigger');
+
+SELECT check_assert(school_campus_add('usr_campus_hr', 'sch_check_campus', 'North',
+         'Northville', 'Testland') LIKE 'cmp_%',
+  '21 · an editor may add a campus');
+SELECT check_assert((SELECT NOT is_primary FROM school_campuses
+                     WHERE school_id = 'sch_check_campus' AND name = 'North'),
+  '21 · ... and the second one does not become the default');
+SELECT check_refuses($$SELECT school_campus_add('usr_campus_coord', 'sch_check_campus', 'South')$$,
+  '21 · somebody without the permission may not');
+SELECT check_refuses($$SELECT school_campus_add('usr_campus_hr', 'sch_check_campus', 'North')$$,
+  '21 · and a campus name is used once per school');
+
+-- A posting may only sit at its own school's campus.
+SELECT check_refuses($$UPDATE job_postings SET campus_id =
+      (SELECT id FROM school_campuses WHERE school_id = 'sch_check_campus' LIMIT 1)
+      WHERE id = 'job_his_chem'$$,
+  '21 · a role cannot be put at another school''s campus');
+
+-- Closing one, and the two things that stop it.
+SELECT check_assert(school_campus_close('usr_campus_hr',
+    (SELECT id FROM school_campuses
+     WHERE school_id = 'sch_check_campus' AND name = 'North')) LIKE 'cmp_%',
+  '21 · an empty campus can be closed');
+SELECT check_assert((SELECT count(*) FROM school_campuses
+                     WHERE school_id = 'sch_check_campus' AND deleted_at IS NULL) = 1,
+  '21 · ... and drops off the list');
+SELECT check_refuses($$SELECT school_campus_close('usr_campus_hr',
+      (SELECT id FROM school_campuses
+       WHERE school_id = 'sch_check_campus' AND is_primary))$$,
+  '21 · a school cannot close its last campus');
+
+-- 0034: the name comes back when the campus closes, because a school that
+-- reopens a site calls it what it is called.
+SELECT check_assert(school_campus_add('usr_campus_hr', 'sch_check_campus', 'North',
+         'Northville', 'Testland') LIKE 'cmp_%',
+  '21 · a closed campus gives its name back');
+
+-- ========== 22 · the candidate reads the campus, not the school (0033)
+
+-- A role at a school with two campuses, both created here: the seeded
+-- schools now carry real campuses somebody added, and a check that counts
+-- them is a check about that.
+-- `ai_ranking_enabled` off: the check school is on no plan, and 0009 refuses
+-- ranking without one. That rule has its own section; this one is about where
+-- the role is.
+INSERT INTO job_postings (id, school_id, created_by_id, title, role_family, status,
+                          ai_ranking_enabled, ranking_criteria)
+  VALUES ('job_check_campus', 'sch_check_campus', 'usr_campus_hr',
+          'Maths Teacher', 'teacher', 'posted', false,
+          ARRAY['curriculum_match', 'subject_specialization', 'years_experience']);
+UPDATE job_postings SET campus_id =
+  (SELECT id FROM school_campuses
+   WHERE school_id = 'sch_check_campus' AND name = 'North' AND deleted_at IS NULL)
+ WHERE id = 'job_check_campus';
+
+SELECT check_assert((SELECT city = 'Northville' AND campus_name = 'North'
+                     FROM posting_locations WHERE posting_id = 'job_check_campus'),
+  '22 · a role at the second campus is in that campus''s city, not the school''s');
+SELECT check_assert((SELECT campus_name = 'North' FROM candidate_applications
+                     WHERE posting_id = 'job_check_campus' LIMIT 1)
+                IS NOT FALSE,
+  '22 · ... and the candidate-facing view carries the campus name');
+SELECT check_assert((SELECT city = 'Testville' FROM schools WHERE id = 'sch_check_campus'),
+  '22 · while the school keeps the address it is registered at');
+SELECT check_assert((SELECT school_has_campuses FROM posting_locations
+                     WHERE posting_id = 'job_check_campus'),
+  '22 · a school with two campuses says so, so a screen knows to name one');
+
+-- A one-campus school is not asked to name it.
+SELECT check_assert((SELECT NOT school_has_campuses FROM posting_locations
+                     WHERE posting_id = (SELECT id FROM job_postings
+                                         WHERE school_id = 'sch_andino' LIMIT 1)),
+  '22 · a one-campus school is not asked to name its campus');
+SELECT check_assert((SELECT city = 'Bogotá' FROM posting_locations
+                     WHERE posting_id = (SELECT id FROM job_postings
+                                         WHERE school_id = 'sch_andino' LIMIT 1)),
+  '22 · ... and still reads its one city');
+
+-- The fallback, which 0031 and 0032 make unreachable through the product.
+UPDATE job_postings SET campus_id = NULL WHERE id = 'job_check_campus';
+SELECT check_assert((SELECT city = 'Testville' FROM posting_locations
+                     WHERE posting_id = 'job_check_campus'),
+  '22 · a role with no campus falls back to the school, rather than nowhere');
+
+-- ============== 23 · what a role is called, pays and offers (0035)
+
+-- Substitute replaced fractional outright: the old value is gone, not
+-- deprecated, so nothing can be stored under it again.
+SELECT check_assert('substitute' = ANY(enum_range(NULL::employment_type)::text[]),
+  '23 · substitute is one of the employment types');
+SELECT check_assert(NOT ('fractional' = ANY(enum_range(NULL::employment_type)::text[])),
+  '23 · and fractional is not there to be picked by mistake');
+
+-- Housing has three answers, and the boolean every older reader uses is now
+-- a statement about them rather than a second place to write.
+UPDATE job_postings SET housing = 'stipend', housing_stipend_usd = 1800
+ WHERE id = 'job_his_chem';
+SELECT check_assert((SELECT housing_provided FROM job_postings WHERE id = 'job_his_chem'),
+  '23 · a housing allowance counts as housing, where it used to read as none');
+UPDATE job_postings SET housing = 'none', housing_stipend_usd = NULL
+ WHERE id = 'job_his_chem';
+SELECT check_assert((SELECT NOT housing_provided FROM job_postings WHERE id = 'job_his_chem'),
+  '23 · ... and no housing still reads as none');
+SELECT check_refuses($$UPDATE job_postings SET housing_provided = true
+                       WHERE id = 'job_his_chem'$$,
+  '23 · the boolean cannot be written directly any more');
+SELECT check_refuses($$UPDATE job_postings SET housing = 'none', housing_stipend_usd = 900
+                       WHERE id = 'job_his_chem'$$,
+  '23 · an allowance cannot be left behind an answer that has no allowance');
+
+-- Gross and net, and the typo the constraint is there for.
+UPDATE job_postings SET salary_min_usd = 70000, salary_max_usd = 90000,
+                        salary_net_min_usd = 55000, salary_net_max_usd = 70000
+ WHERE id = 'job_his_chem';
+SELECT check_assert((SELECT salary_net_max_usd < salary_max_usd FROM job_postings
+                     WHERE id = 'job_his_chem'),
+  '23 · a role can state take-home as well as gross');
+SELECT check_refuses($$UPDATE job_postings SET salary_net_max_usd = 120000
+                       WHERE id = 'job_his_chem'$$,
+  '23 · net above gross is refused — it is the wrong box, every time');
+
+-- More than one name for one role.
+UPDATE job_postings SET alternate_titles = ARRAY['Deputy Principal']
+ WHERE id = 'job_his_chem';
+SELECT check_assert((SELECT 'Deputy Principal' = ANY(alternate_titles) FROM job_postings
+                     WHERE id = 'job_his_chem'),
+  '23 · a role can be found under another name');
+
+-- Moving a role between campuses.
+SELECT check_assert(job_posting_set_campus('usr_campus_hr', 'job_check_campus',
+    (SELECT id FROM school_campuses
+     WHERE school_id = 'sch_check_campus' AND is_primary)) = 'job_check_campus',
+  '23 · somebody with post_jobs may move a role to another campus');
+SELECT check_refuses($$SELECT job_posting_set_campus('usr_campus_coord', 'job_check_campus',
+      (SELECT id FROM school_campuses WHERE school_id='sch_check_campus' AND is_primary))$$,
+  '23 · a coordinator may not');
+SELECT check_refuses($$SELECT job_posting_set_campus('usr_his_hr', 'job_check_campus',
+      (SELECT id FROM school_campuses WHERE school_id='sch_hangang' AND is_primary))$$,
+  '23 · and nobody moves a role at a school they are not at');

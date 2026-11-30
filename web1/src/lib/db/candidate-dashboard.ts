@@ -56,6 +56,10 @@ type ApplicationRow = {
   salary_min_usd: number | null;
   salary_max_usd: number | null;
   housing_provided: boolean;
+  housing: "none" | "provided" | "stipend";
+  housing_stipend_usd: number | null;
+  salary_net_min_usd: number | null;
+  salary_net_max_usd: number | null;
   dependent_tuition_covered: number;
   contract_length_years: number | null;
   academic_year: string | null;
@@ -76,12 +80,19 @@ export async function candidateApplicationCards(
     `SELECT a.id, a.stage, a.stage_changed_at, a.school_owes_response,
             a.rejection_reason,
             p.title AS posting, p.start_date, p.apply_by_date,
-            p.salary_min_usd, p.salary_max_usd, p.housing_provided,
+            p.salary_min_usd, p.salary_max_usd,
+            p.salary_net_min_usd, p.salary_net_max_usd,
+            p.housing_provided, p.housing, p.housing_stipend_usd,
             p.dependent_tuition_covered, p.contract_length_years, p.academic_year,
-            s.name AS school, s.city, s.country
+            s.name AS school,
+            -- The campus the role is at, not the address the school is
+            -- registered at (0030). They differ the moment a school runs two.
+            COALESCE(cm.city, s.city)       AS city,
+            COALESCE(cm.country, s.country) AS country
      FROM   applications a
      JOIN   job_postings p ON p.id = a.job_posting_id
      JOIN   schools s      ON s.id = a.school_id
+     LEFT   JOIN school_campuses cm ON cm.id = p.campus_id
      WHERE  a.candidate_id = $1
      ORDER  BY stage_rank(a.stage) DESC, a.applied_at DESC`,
     [candidateId],
@@ -103,6 +114,10 @@ export async function candidateApplicationCards(
     salaryMinUsd: r.salaryMinUsd,
     salaryMaxUsd: r.salaryMaxUsd,
     housingProvided: r.housingProvided,
+    housing: r.housing,
+    housingStipendUsd: r.housingStipendUsd,
+    salaryNetMinUsd: r.salaryNetMinUsd,
+    salaryNetMaxUsd: r.salaryNetMaxUsd,
     dependentTuitionCovered: r.dependentTuitionCovered,
     contractLengthYears: r.contractLengthYears,
     academicYear: r.academicYear,

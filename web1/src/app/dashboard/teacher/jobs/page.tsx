@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { openPostings, whyCannotApply, applicationsForCandidate } from "@/lib/db/applications";
+import { locationsOf } from "@/lib/db/postings";
 import { query } from "@/lib/db/client";
 import type { SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
@@ -33,6 +34,11 @@ export default async function JobsPage() {
   );
   const schoolById = new Map(schools.map((s) => [s.id, s]));
 
+  // Where a role is comes from its campus, not from the school's registered
+  // address: a school with two campuses has one address and two cities, and
+  // the city is the thing somebody is deciding to move to.
+  const whereBy = await locationsOf(postings.map((p) => p.id));
+
   // Asked per role rather than guessed: the reason is a sentence from the
   // database, and the candidate reads the same words the rule is written in.
   const jobs = await Promise.all(
@@ -42,11 +48,31 @@ export default async function JobsPage() {
         id: p.id,
         title: p.title,
         schoolName: s?.name ?? "A school",
-        where: [s?.city, s?.country].filter(Boolean).join(", "),
+        where: (() => {
+          const at = whereBy.get(p.id);
+          const place = [at?.city ?? s?.city, at?.country ?? s?.country]
+            .filter(Boolean)
+            .join(", ");
+          // The campus name only earns its place when the school has more
+          // than one — "Seoul campus · Seoul, South Korea" is noise.
+          return at?.schoolHasCampuses && at.campusName && at.campusName !== at.city
+            ? `${at.campusName} · ${place}`
+            : place;
+        })(),
         roleFamily: p.roleFamily,
         subjects: p.subjects,
         specialisms: p.specialisms,
-        salary: money(p.salaryMinUsd, p.salaryMaxUsd),
+        // Gross is what the school budgeted and net is what the candidate
+        // takes home; where a school stated both, both are shown, because
+        // comparing a Seoul gross against a Bogotá net is the mistake this
+        // field exists to prevent.
+        salary: [
+          money(p.salaryMinUsd, p.salaryMaxUsd),
+          money(p.salaryNetMinUsd, p.salaryNetMaxUsd),
+        ]
+          .map((v, i) => (v ? `${v} ${i === 0 ? "gross" : "net"}` : null))
+          .filter(Boolean)
+          .join(" · ") || null,
         startDate: p.startDate,
         applyBy: p.applyByDate,
         blocked: await whyCannotApply(actor.id, p.id),

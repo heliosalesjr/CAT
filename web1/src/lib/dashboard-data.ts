@@ -450,6 +450,12 @@ export type CandidateApplication = {
   salaryMinUsd: number | null; salaryMaxUsd: number | null;
   /* Offer terms. Present on every row, read only when stage is "offer". */
   housingProvided: boolean;
+  /** 0035: three answers where there used to be two. */
+  housing: "none" | "provided" | "stipend";
+  housingStipendUsd: number | null;
+  /** Take-home, where a school knows it. The pair above is gross. */
+  salaryNetMinUsd: number | null;
+  salaryNetMaxUsd: number | null;
   dependentTuitionCovered: number;
   contractLengthYears: number | null;
   academicYear: string | null;
@@ -563,7 +569,13 @@ export function getCandidateApplications(id: string): CandidateApplication[] {
         posting: j.title, school: s.name, city: s.city, country: s.country,
         startDate: j.startDate, applyByDate: j.applyByDate,
         salaryMinUsd: j.salaryMinUsd, salaryMaxUsd: j.salaryMaxUsd,
+        // The bundle predates 0035 and only knows the boolean, so it maps to
+        // the two answers it could express.
         housingProvided: j.housingProvided,
+        housing: j.housingProvided ? ("provided" as const) : ("none" as const),
+        housingStipendUsd: null,
+        salaryNetMinUsd: null,
+        salaryNetMaxUsd: null,
         dependentTuitionCovered: j.dependentTuitionCovered,
         contractLengthYears: j.contractLengthYears,
         academicYear: j.academicYear,

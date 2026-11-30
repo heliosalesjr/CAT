@@ -217,6 +217,17 @@
 .aq-act { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 .aq-act .readout { flex: 1 1 16rem; }
 
+/* One name per row, with the way to drop it beside it. */
+.np-alt { display: flex; gap: 10px; align-items: center; }
+.np-alt input { flex: 1 1 auto; }
+
+/* A field that states a fact instead of taking one: same box, no border, so
+   a form reads as a form even where it is only telling you something. */
+.su-static {
+  font-size: 15px; color: var(--color-navy); padding: 9px 0;
+  font-family: var(--font-display); font-weight: 600;
+}
+
 /* The dashboard's chip, in this sheet's tokens. The staff screens had no
    such primitive and borrowed one that is not loaded here. */
 .chip {

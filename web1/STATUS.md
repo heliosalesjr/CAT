@@ -110,6 +110,11 @@ button, a script — inherits every rule for free.
 | Removing somebody is a soft delete, and nobody removes themselves | `0027` | `school_user_remove()`; `deleted_at`, so the audit log keeps pointing at a row |
 | An invite dies with the account that issued it | `0027` | `school_user_apply_removal()` revokes what they sent |
 | A permission is the role plus a per-person delta, and the screen shows the answer, not the template | `0028` | `school_user_set_grant()`; the row reads `school_people.permissions` |
+| A role is at a campus, never at "the school" | `0030` | `job_postings.campus_id`; `job_postings_campus_belongs` |
+| Describing the school is its own permission, not a rank | `0029`, `0030` | `edit_school`; `school_assert_may_edit()` |
+| What a candidate reads as the location is the campus, not the school's registered address | `0033` | `candidate_applications`, `posting_locations` |
+| Housing has three answers, and the old boolean is a statement about them | `0035` | `housing` enum; `housing_provided` is GENERATED |
+| Net pay may be stated beside gross, and never above it | `0035` | `net_is_not_above_gross` |
 | Ranking criteria: 3–5, distinct, catalogued | `0004` | `job_postings_validate_criteria` |
 | The plan is a ceiling on ranking, never a floor | `0009` | `job_postings_enforce_plan` |
 | Access logs are append-only | `0014` | triggers on `document_access_log`, `audit_log` |

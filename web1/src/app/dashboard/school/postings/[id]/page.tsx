@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { schoolUserHas } from "@/lib/db/actors";
+import { campusesAt } from "@/lib/db/school-profile";
+import { MoveCampus } from "./MoveCampus";
 import { applicationsForPosting, type PostingApplication } from "@/lib/db/applications";
 import { postingById } from "@/lib/db/postings";
 import { currentActor } from "@/lib/session";
@@ -37,9 +39,11 @@ export default async function PostingPage({
   // them nothing about whether it exists.
   if (!posting || posting.schoolId !== actor.schoolId) notFound();
 
-  const [rows, canMove] = await Promise.all([
+  const [rows, canMove, canPost, campuses] = await Promise.all([
     applicationsForPosting(id),
     schoolUserHas(actor.id, "move_stage"),
+    schoolUserHas(actor.id, "post_jobs"),
+    campusesAt(actor.schoolId),
   ]);
 
   const owed = rows.filter((r) => r.schoolOwesResponse).length;
@@ -65,6 +69,16 @@ export default async function PostingPage({
             {posting.aiRankingEnabled ? "ordering on" : "ordering off"}
             {posting.applyByDate && ` · closes ${posting.applyByDate}`}
           </span>
+          <MoveCampus
+            postingId={String(posting.id)}
+            campusId={posting.campusId}
+            mayMove={canPost}
+            campuses={campuses.map((c) => ({
+              id: String(c.id),
+              name: String(c.name),
+              city: c.city,
+            }))}
+          />
         </div>
       </header>
 
