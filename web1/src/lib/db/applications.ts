@@ -141,6 +141,21 @@ export type OwedApplication = {
  * waiting, and the dashboard should surface the person who has waited longest
  * rather than the one who applied most recently.
  */
+/**
+ * How many people are waiting, which is not the same as how many the list
+ * above returns. The dashboard used to count the rows it had fetched and say
+ * "12 people" to a school with forty — a number that is wrong in the
+ * direction that matters, because it is the number somebody decides whether
+ * to worry about.
+ */
+export async function applicationsOwedCount(schoolId: string): Promise<number> {
+  return scalar<number>(
+    `SELECT count(*)::int FROM posting_applications
+     WHERE school_id = $1 AND school_owes_response`,
+    [schoolId],
+  );
+}
+
 export async function applicationsOwedResponse(
   schoolId: string,
   limit = 12,

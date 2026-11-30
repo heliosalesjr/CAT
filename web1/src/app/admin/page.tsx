@@ -12,7 +12,8 @@ import type { PlatformUsersRow } from "@/lib/db/schema";
 import { currentActor, currentIdentity } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { ClaimSeat } from "./ClaimSeat";
-import { DomainQueue, SchoolQueue, UserQueue } from "./Queues";
+import { allPeople } from "@/lib/db/people";
+import { DomainQueue, PeopleBySchool, SchoolQueue, UserQueue } from "./Queues";
 
 export const metadata: Metadata = { title: "Platform — Class Act Talent" };
 export const dynamic = "force-dynamic";
@@ -60,12 +61,13 @@ export default async function AdminPage() {
     );
   }
 
-  const [me, queue, schools, users, domains] = await Promise.all([
+  const [me, queue, schools, users, domains, people] = await Promise.all([
     one<PlatformUsersRow>(`SELECT * FROM platform_users WHERE id = $1`, [actor.id]),
     platformQueue(),
     pendingSchools(),
     pendingSchoolUsers(),
     claimedDomains(),
+    allPeople(),
   ]);
 
   const rows: { label: string; value: number; note: string }[] = [
@@ -164,6 +166,18 @@ export default async function AdminPage() {
           role template on.
         </p>
         <UserQueue users={users} />
+      </section>
+
+      <section className="aq-section">
+        <h2 className="title">Who administers each school</h2>
+        <p className="body measure">
+          Nothing here is waiting on you. It is for the call that starts
+          &ldquo;the only person who could add anybody has left&rdquo; — the
+          one case a school cannot fix from inside. The same rule applies to
+          you as to them: a school cannot be left with nobody holding{" "}
+          <code>manage_users</code>, so promote before you demote.
+        </p>
+        <PeopleBySchool people={people} />
       </section>
 
       <section className="aq-section">

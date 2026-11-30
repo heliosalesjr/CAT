@@ -237,6 +237,36 @@
 .queue-row[data-severity="critical"] { border-left-color: var(--critical); }
 .queue-row[data-severity="caution"]  { border-left-color: var(--caution); }
 .queue-row[data-severity="neutral"]  { border-left-color: var(--rule); }
+/* The sixth row, cut off on purpose.
+
+   Five is what fits before a dashboard section stops being a summary, and a
+   list that simply ends at five says nothing about what is under it. So the
+   sixth is clipped mid-height and faded into the page: the affordance says
+   "this continues" without a sentence having to. Everything past it is not
+   rendered at all — a peek is one row, not a pile of half-rows.
+
+   The fade is a gradient to the panel's own ground, not a shadow: depth in
+   this system comes from a change of ground and hairlines. */
+.queue[data-peeking] > .queue-row:nth-child(6) {
+  position: relative;
+  max-height: 2.9rem;
+  overflow: hidden;
+  padding-block: 10px;
+}
+.queue[data-peeking] > .queue-row:nth-child(6)::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom,
+              rgb(255 255 255 / 0) 0%,
+              var(--surface) 92%);
+  pointer-events: none;
+}
+.queue[data-peeking] > .queue-row:nth-child(n+7) { display: none; }
+
+.queue-more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+              margin-top: 14px; }
+.queue-more .readout { color: var(--ink-subtle); }
+
 .queue-days { display: flex; align-items: baseline; gap: 2px; }
 .queue-days strong { font-family: var(--font-googlesans), sans-serif;
                      font-variation-settings: "wght" 700, "GRAD" 120;
@@ -508,6 +538,183 @@
                  padding: 14px 18px; }
 .saved-title { font-weight: 600; color: var(--ink); font-size: 14px; }
 .saved-list .btn { margin-left: auto; }
+
+/* ---- the team ------------------------------------------------------- */
+
+/* Colour here says role and only role. It is the ramp the pipeline already
+   uses for stages, not three new hues, because reach is an ordered fact and
+   the system has a ramp for those: green for the one role that can change
+   the team, then darkening navy down to the palest for the narrowest. */
+.tm { --role: var(--stage-screening); }
+.tm-row[data-role="hr"]          { --role: var(--accent-ink); }
+.tm-row[data-role="principal"]   { --role: var(--stage-interview); }
+.tm-row[data-role="coordinator"] { --role: var(--stage-screening); }
+
+.tm { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px;
+      background: var(--rule); border: 1px solid var(--rule); }
+
+.tm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 18px;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--role);
+  transition: background-color 110ms ease;
+}
+/* Fast and quiet, the same 110–120ms the queue and shortlist rows answer in.
+   Anything slower on a row you are only passing over reads as lag. */
+@media (hover: hover) and (pointer: fine) {
+  .tm-row:hover { background: var(--surface-raised); }
+}
+
+/* You. A full hairline ring rather than a fourth colour, so it does not
+   compete with the role rail that is already on the left edge. */
+.tm-row[data-me] {
+  background: var(--surface-raised);
+  box-shadow: inset 3px 0 0 var(--role), inset 0 0 0 1px var(--accent-deep);
+}
+
+.tm-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tm-who strong { font-size: 14.5px; color: var(--ink); display: flex;
+                 align-items: baseline; gap: 10px; }
+.tm-you {
+  color: var(--accent-ink); border: 1px solid var(--accent);
+  padding: 1px 6px; line-height: 1.5;
+}
+.tm-who .chip { align-self: flex-start; margin-top: 3px; }
+
+/* Two controls, two shapes, and neither is written as an override of the
+   other — a layout that only holds while one rule out-specifies another is a
+   layout that comes back wrong the first time something is cached.
+
+   `tm-actions` is a member row: the role on top, ending their access
+   underneath and flush with it, so the second never reads as one more option
+   in the first. `tm-set` is the invite list, which stays on one line —
+   cancelling an invite nobody has answered is not the same weight of act. */
+.tm-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tm-actions /* The delta marker and the way into the panel sit on the grants line,
+   because that line is where the claim about permissions is made. */
+.tm-delta { margin-left: 2px; }
+.tm-link-btn {
+  font: inherit; font-variation-settings: "wdth" 76; font-weight: 600;
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent-ink); text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-color: var(--rule);
+}
+.tm-link-btn:hover { text-decoration-color: currentColor; }
+
+/* Three states, said in three words, with the two that are decisions marked
+   so a scan finds them: a row carrying a delta keeps its own edge. */
+.tm-perms {
+  grid-column: 1 / -1;
+  margin-top: 6px; padding: 14px 16px;
+  background: var(--surface-raised); border: 1px solid var(--rule);
+}
+.tm-perms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px;
+               background: var(--rule); border: 1px solid var(--rule); }
+.tm-perms li {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px; background: var(--surface);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.tm-perms li[data-on]    { box-shadow: inset 3px 0 0 var(--positive); }
+.tm-perms li[data-delta] { background: var(--surface-raised); }
+.tm-perms li[data-delta] .tm-perm-name code { color: var(--accent-ink); }
+.tm-perm-name { display: flex; flex-direction: column; gap: 1px;
+                font-size: 14px; color: var(--ink); }
+.tm-perm-name code { font-size: 11px; color: var(--ink-subtle); }
+.tm-perms select {
+  font: inherit; font-size: 13.5px; padding: 6px 8px;
+  border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);
+}
+.tm-perms-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+                 margin-top: 12px; }
+.tm-perms-foot .readout { flex: 1 1 18rem; color: var(--ink-subtle); }
+
+.tm-drop { padding: 4px 2px; }
+
+.tm-set { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tm-set-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.tm-actions select, .tm-actions input,
+.tm-set select, .tm-set input {
+  font: inherit; font-size: 14px; padding: 8px 10px;
+  border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);
+}
+.tm-actions select:focus-visible, .tm-actions input:focus-visible,
+.tm-set select:focus-visible, .tm-set input:focus-visible {
+  outline: 2px solid var(--accent-deep); outline-offset: 1px;
+}
+
+/* The dot is the role again, where the sentence says what the role carries —
+   two statements of one fact, which is the point: the colour is learnable. */
+.tm-grants { grid-column: 1 / -1; color: var(--ink-subtle);
+             display: flex; align-items: center; gap: 8px; }
+.tm-grants .dot { background: var(--role); }
+
+.tm-drop {
+  font: inherit; font-variation-settings: "wdth" 76; font-weight: 600;
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 8px 10px; border: 0; background: none; color: var(--ink-subtle);
+  cursor: pointer; transition: color 110ms ease;
+}
+.tm-drop:hover { color: var(--critical-ink); }
+
+.btn-danger { background: var(--critical); color: var(--surface); }
+.btn-danger:hover { background: var(--critical-ink); }
+
+/* Removal opens in the row it belongs to, on the critical ground, so it is
+   never ambiguous whose access is about to end. */
+.tm-confirm {
+  grid-column: 1 / -1;
+  margin-top: 4px; padding: 14px 16px;
+  background: var(--critical-surface);
+  border-left: 3px solid var(--critical);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.tm-confirm p { margin: 0; font-size: 13.5px; color: var(--critical-ink); max-width: 48em; }
+.tm-confirm-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tm-confirm input {
+  font: inherit; font-size: 14px; padding: 8px 10px; flex: 1 1 16rem;
+  border: 1px solid var(--critical); background: var(--surface); color: var(--ink);
+}
+
+.tm-said { padding: 12px 16px; font-size: 13.5px; margin: 0 0 14px; }
+.tm-ok  { background: var(--positive-surface); color: var(--positive-ink);
+          border-left: 3px solid var(--positive); }
+.tm-bad { background: var(--critical-surface); color: var(--critical-ink);
+          border-left: 3px solid var(--critical); }
+.tm-link { display: block; padding: 9px 11px; background: var(--surface);
+           border: 1px solid var(--rule); font-size: 12.5px;
+           overflow-wrap: anywhere; color: var(--ink); }
+
+.tm-invite { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--rule); }
+.tm-invite h2 { margin-bottom: 6px; }
+.tm-invite .body { margin: 0 0 16px; }
+.tm-invite-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tm-invite-form input, .tm-invite-form select {
+  font: inherit; font-size: 14px; padding: 9px 11px;
+  border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);
+}
+.tm-invite-form input { flex: 1 1 18rem; }
+
+.tm-pending { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 1px;
+              background: var(--rule); border: 1px solid var(--rule); }
+.tm-pending li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px;
+  align-items: center; padding: 12px 16px; background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--surface-sunken);
+}
+
+.dash-top-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+@media (max-width: 680px) {
+  .tm-row, .tm-pending li { grid-template-columns: 1fr; }
+}
 
 /* ---- profile form --------------------------------------------------- */
 

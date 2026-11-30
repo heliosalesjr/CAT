@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { claimPlatformSeat } from "@/lib/db/actors";
+import { SCHOOL_ROLES, platformSetSchoolUserRole } from "@/lib/db/people";
 import {
   confirmSchoolUser,
   proveDomain,
   unverifySchool,
   verifySchool,
 } from "@/lib/db/platform";
+import type { SchoolUserRole } from "@/lib/db/schema";
 import { currentActor, currentIdentity } from "@/lib/session";
 
 /**
@@ -122,6 +124,38 @@ export async function confirmSchoolUserAction(
   }
   revalidatePath("/admin");
   return { ok: `${who} is confirmed, and their role now grants what it says.` };
+}
+
+/**
+ * Staff changing somebody's role at a school they do not belong to.
+ *
+ * The case this exists for is a school whose only administrator has left:
+ * nobody inside can promote anybody, and the alternative is a founder with a
+ * psql prompt and no audit row. The refusal that keeps it honest is the same
+ * one the school's own screen meets — 0026 will not let either of us leave a
+ * school with nobody holding `manage_users`.
+ */
+export async function setSchoolUserRoleAction(
+  _prev: ActionResult,
+  form: FormData,
+): Promise<ActionResult> {
+  const staff = await asStaff();
+  if ("error" in staff) return staff;
+
+  const schoolUserId = String(form.get("schoolUserId") ?? "");
+  const who = String(form.get("who") ?? "They");
+  const role = String(form.get("role") ?? "");
+  if (!SCHOOL_ROLES.includes(role as SchoolUserRole)) {
+    return { error: "That is not one of the three roles." };
+  }
+
+  try {
+    await platformSetSchoolUserRole(staff.id, schoolUserId, role as SchoolUserRole);
+  } catch (err) {
+    return failed(err);
+  }
+  revalidatePath("/admin");
+  return { ok: `${who} is now ${role}.` };
 }
 
 export async function proveDomainAction(

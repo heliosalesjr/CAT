@@ -59,7 +59,7 @@ export default async function JobsPage() {
       <header className="dash-top">
         <div className="dash-ident">
           <Link href="/dashboard/teacher" className="readout pf-back">
-            &larr; Back to your applications
+            &larr; Back to your dashboard
           </Link>
           <h1>Open roles</h1>
           <span className="readout">

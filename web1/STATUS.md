@@ -105,6 +105,11 @@ button, a script — inherits every rule for free.
 | Age and gender are stored and are not in what a school sees of an applicant | `0024` | `posting_applications` names its columns; neither is one |
 | Regions are six continents, on both region fields | `0025` | the `continent` enum; `continent_of()` holds the collapse |
 | A teaching certificate counts only for somebody seeking a classroom post | `0025` | the breakdown reads `candidate_seeks(..., 'teacher')` |
+| Roles change through a function, never an UPDATE — same school, holds `manage_users`, audited | `0026` | `school_user_set_role()`, `platform_set_school_user_role()` |
+| A school can never be left with nobody holding `manage_users` | `0026` | `school_has_an_admin()`, checked after the write by both doors |
+| Removing somebody is a soft delete, and nobody removes themselves | `0027` | `school_user_remove()`; `deleted_at`, so the audit log keeps pointing at a row |
+| An invite dies with the account that issued it | `0027` | `school_user_apply_removal()` revokes what they sent |
+| A permission is the role plus a per-person delta, and the screen shows the answer, not the template | `0028` | `school_user_set_grant()`; the row reads `school_people.permissions` |
 | Ranking criteria: 3–5, distinct, catalogued | `0004` | `job_postings_validate_criteria` |
 | The plan is a ceiling on ranking, never a floor | `0009` | `job_postings_enforce_plan` |
 | Access logs are append-only | `0014` | triggers on `document_access_log`, `audit_log` |

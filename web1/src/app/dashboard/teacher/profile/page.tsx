@@ -157,7 +157,7 @@ function Header({
         <Avatar name={name} size={84} missing={!hasPhoto} flag={false} />
         <div className="dash-ident">
           <Link href={backHref} className="readout pf-back">
-            &larr; Back to your applications
+            &larr; Back to your dashboard
           </Link>
           <h1>Your profile</h1>
           <p className="pf-portrait-note">

@@ -237,11 +237,19 @@ SELECT check_refuses($$UPDATE school_users SET auth_user_id = 'usr_identity_a'
 SELECT check_refuses($$UPDATE candidates SET email = 'm.szarowicz@example-his.edu'
     WHERE id = 'tch_0002'$$,
   '7 · a school user''s email cannot be reused for a candidate account');
-SELECT check_assert((SELECT count(*) FROM candidates WHERE id LIKE 'cnd_%') = 0
-                AND (SELECT id FROM candidates
-                     WHERE id = (SELECT id FROM candidates ORDER BY created_at DESC LIMIT 0)
-                     LIMIT 1) IS NULL,
-  '7 · the bundle keeps its own ids; new rows get a generated one');
+-- As first written this asserted that NO candidate carries a generated id,
+-- which is only true of a database nobody has ever signed up to. The first
+-- real account made it fail, and because one failure aborts the run, every
+-- section after this one stopped being checked at all. What the line is
+-- actually claiming is tested here instead, by doing it: a new row gets a
+-- generated id, and the bundle keeps the ids it came with.
+INSERT INTO candidates (first_name, last_name, timezone, email)
+  VALUES ('Generated', 'Identifier', 'UTC', 'generated@check.test');
+SELECT check_assert((SELECT id LIKE 'cnd_%' FROM candidates
+                     WHERE email = 'generated@check.test'),
+  '7 · a new candidate gets a generated id');
+SELECT check_assert((SELECT count(*) FROM candidates WHERE id = 'tch_0001') = 1,
+  '7 · and the bundle keeps the ids it came with');
 
 -- ====================================== 8 · school affiliation (0016)
 -- Step one of the signup form: the work email finds the school.
@@ -758,3 +766,214 @@ SELECT check_assert((SELECT profile_completeness FROM candidates WHERE id = 'tch
                     (SELECT sum(weight) FROM candidate_completeness_breakdown('tch_check_cert')
                      WHERE present),
   '17 · and changing the family moved the stored number, not just the view');
+
+-- ========================= 18 · changing who administers (0026)
+
+-- The HR at Hangang may elevate a coordinator there.
+SELECT check_assert(
+  school_user_set_role('usr_his_hr', 'usr_his_coord', 'principal') = 'principal',
+  '18 · an admin may change a colleague''s role at their own school');
+SELECT check_assert(school_user_has('usr_his_coord', 'post_jobs'),
+  '18 · ... and the new role grants what it says, through the same view');
+SELECT check_assert((SELECT count(*) FROM audit_log
+                     WHERE action = 'school_user.role_changed'
+                       AND entity_id = 'usr_his_coord'
+                       AND actor_id = 'usr_his_hr') = 1,
+  '18 · ... recorded against the person who did it, with the old role');
+
+-- Who may not: the wrong school, and the wrong permission.
+SELECT check_refuses(
+  $$SELECT school_user_set_role('usr_cai_hr', 'usr_his_coord', 'hr')$$,
+  '18 · an admin at another school may not');
+SELECT check_refuses(
+  $$SELECT school_user_set_role('usr_his_coord', 'usr_his_head', 'coordinator')$$,
+  '18 · somebody without user administration may not, whatever their role');
+
+-- The invariant, on a school built for it: one confirmed administrator and
+-- one colleague who is not. Asserting it against a seeded school would pass
+-- or fail on how many HRs that school happens to have today.
+INSERT INTO schools (id, name, country, timezone, verification_status, verified_at)
+  VALUES ('sch_check_solo', 'Solo Admin School', 'Testland', 'UTC', 'verified', now());
+-- 0016 insists a confirmed user says how, so these say it.
+INSERT INTO school_users (id, school_id, role, first_name, email,
+                          verified_at, verification_method)
+  VALUES ('usr_solo_hr',    'sch_check_solo', 'hr',          'Only',  'only@solo.test',
+          now(), 'manual'),
+         ('usr_solo_coord', 'sch_check_solo', 'coordinator', 'Other', 'other@solo.test',
+          now(), 'manual');
+
+SELECT check_assert(school_has_an_admin('sch_check_solo'),
+  '18 · the school starts with somebody who can administer it');
+SELECT check_refuses(
+  $$SELECT school_user_set_role('usr_solo_hr', 'usr_solo_hr', 'coordinator')$$,
+  '18 · the last administrator cannot step down and strand the school');
+SELECT check_refuses(
+  $$SELECT platform_set_school_user_role(
+      (SELECT id FROM platform_users WHERE deleted_at IS NULL LIMIT 1),
+      'usr_solo_hr', 'coordinator')$$,
+  '18 · and staff cannot strand it either');
+
+-- Promote first, then the same demotion goes through.
+SELECT check_assert(
+  school_user_set_role('usr_solo_hr', 'usr_solo_coord', 'hr') = 'hr',
+  '18 · promoting somebody else first');
+SELECT check_assert(
+  school_user_set_role('usr_solo_hr', 'usr_solo_hr', 'coordinator') = 'coordinator',
+  '18 · ... lets the outgoing admin hand over');
+SELECT check_assert(school_has_an_admin('sch_check_solo'),
+  '18 · and the school still has somebody who can administer it');
+
+-- An unconfirmed colleague is not an administrator, whatever their role says:
+-- the invariant reads the permission view, and decision 8 empties it.
+UPDATE school_users SET verified_at = NULL, verification_method = NULL
+ WHERE id = 'usr_solo_coord';
+SELECT check_refuses(
+  $$SELECT school_user_set_role('usr_solo_coord', 'usr_solo_hr', 'hr')$$,
+  '18 · an unconfirmed account cannot administer anybody');
+
+-- Put the administrator back: the UPDATE above went round the function and
+-- left the school with nobody, which is the state the next check would be
+-- refused for rather than the one it is testing.
+UPDATE school_users SET verified_at = now(), verification_method = 'manual'
+ WHERE id = 'usr_solo_coord';
+
+-- Staff act across schools, and they are a different actor in the log.
+SELECT check_assert(
+  platform_set_school_user_role(
+    (SELECT id FROM platform_users WHERE deleted_at IS NULL LIMIT 1),
+    'usr_solo_hr', 'principal') = 'principal',
+  '18 · staff may change a role at a school they do not belong to');
+-- By id, not by `at`: every row written in one transaction carries the same
+-- now(), so "the latest" is only well defined by the sequence.
+SELECT check_assert((SELECT actor_type = 'platform_user' FROM audit_log
+                     WHERE action = 'school_user.role_changed'
+                       AND entity_id = 'usr_solo_hr'
+                     ORDER BY id DESC LIMIT 1),
+  '18 · ... and the log says which kind of actor it was');
+
+-- ================= 19 · invites and removal, from the team screen (0027)
+
+INSERT INTO schools (id, name, country, timezone, verification_status, verified_at)
+  VALUES ('sch_check_team', 'Team Test School', 'Testland', 'UTC', 'verified', now());
+INSERT INTO school_users (id, school_id, role, first_name, email,
+                          verified_at, verification_method)
+  VALUES ('usr_team_hr',    'sch_check_team', 'hr',          'Ada',  'ada@team.test',
+          now(), 'manual'),
+         ('usr_team_coord', 'sch_check_team', 'coordinator', 'Bo',   'bo@team.test',
+          now(), 'manual');
+
+-- Inviting: who may, and what it refuses.
+SELECT check_assert(school_invite_issue('sch_check_team', 'new@team.test', 'principal',
+         'usr_team_hr', repeat('a', 64)) > 0,
+  '19 · an administrator may invite a colleague');
+SELECT check_assert((SELECT count(*) FROM school_open_invites
+                     WHERE school_id = 'sch_check_team') = 1,
+  '19 · ... and the invite is listed as open until it is answered');
+SELECT check_refuses($$SELECT school_invite_issue('sch_check_team', 'other@team.test',
+         'coordinator', 'usr_team_coord', repeat('b', 64))$$,
+  '19 · somebody without user administration may not invite');
+SELECT check_refuses($$SELECT school_invite_issue('sch_check_team', 'ada@team.test',
+         'coordinator', 'usr_team_hr', repeat('c', 64))$$,
+  '19 · and nobody is invited to a school account they already have');
+
+-- Cancelling needs a reason, and the reason is kept.
+SELECT check_assert(school_invite_revoke('usr_team_hr',
+         (SELECT id FROM school_open_invites WHERE school_id = 'sch_check_team'),
+         'wrong address') > 0,
+  '19 · an open invite can be cancelled');
+SELECT check_assert((SELECT count(*) FROM school_open_invites
+                     WHERE school_id = 'sch_check_team') = 0,
+  '19 · ... and stops being listed');
+SELECT check_assert((SELECT revoked_reason = 'wrong address' FROM school_user_invites
+                     WHERE school_id = 'sch_check_team'),
+  '19 · ... with the why kept beside it');
+
+-- Removal.
+SELECT check_refuses($$SELECT school_user_remove('usr_team_hr', 'usr_team_hr')$$,
+  '19 · nobody removes their own account');
+SELECT check_refuses($$SELECT school_user_remove('usr_team_coord', 'usr_team_hr')$$,
+  '19 · and removal needs user administration');
+SELECT check_assert(school_user_remove('usr_team_hr', 'usr_team_coord') = 'usr_team_coord',
+  '19 · an administrator may take somebody off the team');
+SELECT check_assert((SELECT deleted_at IS NOT NULL FROM school_users
+                     WHERE id = 'usr_team_coord'),
+  '19 · ... as a soft delete, so what they did keeps pointing at a row');
+SELECT check_assert((SELECT count(*) FROM school_people
+                     WHERE school_id = 'sch_check_team') = 1,
+  '19 · ... and they are gone from the team screen');
+SELECT check_assert((SELECT count(*) FROM audit_log
+                     WHERE action = 'school_user.removed'
+                       AND entity_id = 'usr_team_coord') = 1,
+  '19 · ... recorded with the role they held');
+
+-- The last administrator cannot be removed either, by anybody.
+SELECT check_refuses($$SELECT platform_remove_school_user(
+      (SELECT id FROM platform_users WHERE deleted_at IS NULL LIMIT 1),
+      'usr_team_hr')$$,
+  '19 · and the last administrator cannot be removed, even by staff');
+
+-- An invite issued by somebody who is then removed stops working.
+INSERT INTO school_users (id, school_id, role, first_name, email,
+                          verified_at, verification_method)
+  VALUES ('usr_team_hr2', 'sch_check_team', 'hr', 'Cy', 'cy@team.test', now(), 'manual');
+SELECT check_assert(school_invite_issue('sch_check_team', 'later@team.test', 'coordinator',
+         'usr_team_hr', repeat('d', 64)) > 0,
+  '19 · an administrator invites somebody');
+SELECT check_assert(school_user_remove('usr_team_hr2', 'usr_team_hr') = 'usr_team_hr',
+  '19 · ... and is then removed themselves');
+SELECT check_assert((SELECT count(*) FROM school_open_invites
+                     WHERE school_id = 'sch_check_team') = 0,
+  '19 · ... which cancels the invite they sent, since nobody is vouching now');
+
+-- ====================== 20 · the per-person delta, from a screen (0028)
+
+-- The case that has been in the data since the first seed, and that the team
+-- screen used to describe wrongly: a principal whose role grants view_salary
+-- and who does not have it.
+SELECT check_assert(NOT school_user_has('usr_cai_principal', 'view_salary'),
+  '20 · a delta beats the role template');
+SELECT check_assert((SELECT granted FROM role_permission_matrix
+                     WHERE role_code = 'principal' AND permission = 'view_salary'),
+  '20 · ... and the matrix still says the role would have given it');
+
+-- Setting, clearing, and what each means. On a permission the principal's
+-- role does NOT give, so the three states are distinguishable.
+SELECT check_assert(NOT school_user_has('usr_cai_principal', 'manage_billing'),
+  '20 · the role does not give this one');
+-- The function returns void, so the assertion is on the effect, not on what
+-- it hands back: `void IS NULL` is false and would fail a working call.
+SELECT school_user_set_grant('usr_cai_hr', 'usr_cai_principal', 'manage_billing', true);
+SELECT check_assert(school_user_has('usr_cai_principal', 'manage_billing'),
+  '20 · an administrator may allow one permission against the role');
+SELECT check_assert((SELECT count(*) FROM audit_log
+                     WHERE action = 'school_user.permission_changed'
+                       AND entity_id = 'usr_cai_principal') = 1,
+  '20 · ... recorded against whoever did it');
+
+SELECT school_user_set_grant('usr_cai_hr', 'usr_cai_principal', 'manage_billing', NULL);
+SELECT check_assert(NOT school_user_has('usr_cai_principal', 'manage_billing'),
+  '20 · clearing the delta puts them back on what the role says');
+SELECT check_assert((SELECT count(*) FROM school_user_grants
+                     WHERE school_user_id = 'usr_cai_principal'
+                       AND permission = 'manage_billing') = 0,
+  '20 · ... and no row is left behind to explain later');
+
+-- Who may not. A principal holds no manage_users, whatever else they hold.
+SELECT check_refuses(
+  $$SELECT school_user_set_grant('usr_cai_principal', 'usr_cai_hr', 'manage_billing', true)$$,
+  '20 · somebody without user administration may not');
+SELECT check_refuses(
+  $$SELECT school_user_set_grant('usr_his_hr', 'usr_cai_principal', 'post_jobs', true)$$,
+  '20 · nor may an administrator at another school');
+
+-- The quiet way to lock a school out, refused like the loud one.
+INSERT INTO schools (id, name, country, timezone, verification_status, verified_at)
+  VALUES ('sch_check_perm', 'Permission Test School', 'Testland', 'UTC', 'verified', now());
+INSERT INTO school_users (id, school_id, role, first_name, email,
+                          verified_at, verification_method)
+  VALUES ('usr_perm_hr', 'sch_check_perm', 'hr', 'Only', 'only@perm.test', now(), 'manual');
+SELECT check_refuses(
+  $$SELECT school_user_set_grant('usr_perm_hr', 'usr_perm_hr', 'manage_users', false)$$,
+  '20 · the last administrator cannot sign their own permission away');
+SELECT check_assert(school_user_has('usr_perm_hr', 'manage_users'),
+  '20 · ... and still holds it afterwards');

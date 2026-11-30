@@ -6,6 +6,7 @@ import {
 } from "@/lib/dashboard-data";
 import { HealthBar } from "@/components/dashboard/HealthBar";
 import { AttentionQueue } from "@/components/dashboard/AttentionQueue";
+import { WaitingOnYou } from "@/components/dashboard/WaitingOnYou";
 import { Pipeline } from "@/components/dashboard/Pipeline";
 import { Shortlist } from "@/components/dashboard/Shortlist";
 import { Interviews } from "@/components/dashboard/Interviews";
@@ -13,7 +14,11 @@ import { Analytics } from "@/components/dashboard/Analytics";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { DemoSwitch } from "@/components/dashboard/DemoSwitch";
 import { permissionsFor } from "@/lib/db/actors";
-import { applicationsOwedResponse, type OwedApplication } from "@/lib/db/applications";
+import {
+  applicationsOwedCount,
+  applicationsOwedResponse,
+  type OwedApplication,
+} from "@/lib/db/applications";
 import { one } from "@/lib/db/client";
 import { postingsWithPipeline, type PostingWithPipeline } from "@/lib/db/postings";
 import type { Camelize, SchoolUsersRow, SchoolsRow } from "@/lib/db/schema";
@@ -66,7 +71,8 @@ export default async function SchoolDashboard({
   if (permissions.length === 0) {
     return (
       <main className="dash-wrap">
-        <Chrome school={school} me={me} firstName={firstName} verified={verified} canPost={false} />
+        <Chrome school={school} me={me} firstName={firstName} verified={verified}
+                canPost={false} canManageUsers={false} />
         <p className="note">
           <strong>We are still confirming that you work at {school.name}.</strong>{" "}
           Until someone has, your account can sign in and nothing more — not a
@@ -83,9 +89,12 @@ export default async function SchoolDashboard({
     );
   }
 
-  const [postings, owed] = await Promise.all([
+  // The list is capped and the count is not: the header says how many people
+  // are waiting, which is a different question from how many rows were read.
+  const [postings, owed, owedTotal] = await Promise.all([
     postingsWithPipeline(actor.schoolId),
-    applicationsOwedResponse(actor.schoolId),
+    applicationsOwedResponse(actor.schoolId, 50),
+    applicationsOwedCount(actor.schoolId),
   ]);
   const live = postings.filter((p) => p.status === "posted");
   const applications = postings.reduce((n, p) => n + total(p), 0);
@@ -97,7 +106,8 @@ export default async function SchoolDashboard({
   return (
     <main className="dash-wrap">
       <Chrome school={school} me={me} firstName={firstName} verified={verified}
-              canPost={permissions.includes("post_jobs")} />
+              canPost={permissions.includes("post_jobs")}
+              canManageUsers={permissions.includes("manage_users")} />
 
       <NextStep
         schoolName={school.name}
@@ -105,10 +115,10 @@ export default async function SchoolDashboard({
         postings={postings}
         live={live.length}
         applications={applications}
-        owed={owed.length}
+        owed={owedTotal}
       />
 
-      <StatStrip applications={applications} owed={owed.length} live={live.length}
+      <StatStrip applications={applications} owed={owedTotal} live={live.length}
                  roles={postings.length} />
 
       <section className="dash-section" aria-labelledby="owed">
@@ -118,21 +128,21 @@ export default async function SchoolDashboard({
             Ordered by how long they have waited, longest first. Moving someone
             along — or ending it with a reason they read — is what clears this.
           </p>
-          {owed.length > 0 && (
+          {owedTotal > 0 && (
             <span className="readout">
-              {owed.length} {owed.length === 1 ? "person" : "people"}
+              {owedTotal} {owedTotal === 1 ? "person" : "people"}
             </span>
           )}
         </div>
-        {owed.length === 0 ? (
+        {owedTotal === 0 ? (
           <p className="queue-clear">
             Nothing is waiting on you.
             {applications > 0 && " Every application has had a response."}
           </p>
         ) : (
-          <ol className="panel panel-rows queue">
+          <WaitingOnYou total={owedTotal} loaded={owed.length}>
             {owed.map((a) => <Owed key={a.applicationId} a={a} />)}
-          </ol>
+          </WaitingOnYou>
         )}
       </section>
 
@@ -172,13 +182,14 @@ export default async function SchoolDashboard({
 }
 
 function Chrome({
-  school, me, firstName, verified, canPost,
+  school, me, firstName, verified, canPost, canManageUsers,
 }: {
   school: Camelize<SchoolsRow>;
   me: Camelize<SchoolUsersRow>;
   firstName: string;
   verified: boolean;
   canPost: boolean;
+  canManageUsers: boolean;
 }) {
   return (
     <header className="dash-top">
@@ -196,11 +207,18 @@ function Chrome({
           </span>
         </span>
       </div>
-      {canPost && (
-        <Link className="btn btn-accent" href="/dashboard/school/postings/new">
-          Open a role
-        </Link>
-      )}
+      <span className="dash-top-acts">
+        {canManageUsers && (
+          <Link className="btn btn-quiet" href="/dashboard/school/team">
+            Team
+          </Link>
+        )}
+        {canPost && (
+          <Link className="btn btn-accent" href="/dashboard/school/postings/new">
+            Open a role
+          </Link>
+        )}
+      </span>
     </header>
   );
 }

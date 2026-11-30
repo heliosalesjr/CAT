@@ -4,10 +4,12 @@ import { useActionState } from "react";
 import {
   confirmSchoolUserAction,
   proveDomainAction,
+  setSchoolUserRoleAction,
   unverifySchoolAction,
   verifySchoolAction,
   type ActionResult,
 } from "./actions";
+import type { Person } from "@/lib/db/people";
 
 /**
  * The three queues, and the judgement each one asks for.
@@ -285,6 +287,95 @@ function Fact({
           text
         )}
       </dd>
+    </>
+  );
+}
+
+/* ------------------------------------------------- everybody, and their role */
+
+const ROLE_LABEL: Record<string, string> = {
+  hr: "HR",
+  principal: "Principal",
+  coordinator: "Coordinator",
+};
+
+/**
+ * Not a queue: nothing here is waiting on a decision. It is the list staff
+ * need on the day a school rings up because the one person who could
+ * administer it has left, which is the only reason this side can change a
+ * role at all.
+ *
+ * Grouped by school because the question is always about one school, and the
+ * permissions are printed rather than implied — the point of the screen is to
+ * see what somebody actually holds, which for an unconfirmed account is
+ * nothing whatever their role says.
+ */
+export function PeopleBySchool({ people }: { people: Person[] }) {
+  const [state, action, pending] = useActionState<ActionResult, FormData>(
+    setSchoolUserRoleAction,
+    null,
+  );
+
+  const schools = [...new Set(people.map((p) => String(p.schoolName)))];
+
+  return (
+    <>
+      <Result state={state} />
+      {schools.map((school) => (
+        <div key={school} className="aq-card" style={{ marginBottom: 14 }}>
+          <div className="aq-head">
+            <strong>{school}</strong>
+            <span className="readout">
+              {people.filter((p) => String(p.schoolName) === school).length} accounts
+            </span>
+          </div>
+
+          {people
+            .filter((p) => String(p.schoolName) === school)
+            .map((p) => {
+              const id = String(p.schoolUserId);
+              return (
+                <form key={id} action={action} className="ppl-row ppl-row-admin">
+                  <input type="hidden" name="schoolUserId" value={id} />
+                  <input type="hidden" name="who" value={String(p.name || p.email)} />
+
+                  <span className="ppl-who">
+                    <strong>{String(p.name || p.email)}</strong>
+                    <span className="readout">{String(p.email)}</span>
+                    {!p.confirmed && (
+                      <span className="chip chip-caution">Unconfirmed — holds nothing</span>
+                    )}
+                  </span>
+
+                  <span className="ppl-set">
+                    <label className="sr-only" htmlFor={`arole-${id}`}>
+                      Role for {String(p.name || p.email)}
+                    </label>
+                    <select
+                      id={`arole-${id}`}
+                      name="role"
+                      defaultValue={String(p.role ?? "coordinator")}
+                      disabled={pending}
+                    >
+                      {Object.entries(ROLE_LABEL).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className="su-btn su-btn-quiet" disabled={pending}>
+                      {pending ? "Saving…" : "Change"}
+                    </button>
+                  </span>
+
+                  <span className="ppl-grants readout">
+                    {(p.permissions ?? []).join(", ") || "nothing yet"}
+                  </span>
+                </form>
+              );
+            })}
+        </div>
+      ))}
     </>
   );
 }

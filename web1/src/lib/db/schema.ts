@@ -2,7 +2,7 @@
 // Regenerate with `npm run db:types` after every migration;
 // `npm run db:types:check` fails if this file has drifted.
 //
-// 45 relations, 19 enums.
+// 48 relations, 19 enums.
 
 export type Json =
   | string | number | boolean | null
@@ -769,6 +769,14 @@ export type ReferencesWithWaitingRow = {
   days_waiting: number | null;
 };
 
+/** View `role_permission_matrix`. */
+export type RolePermissionMatrixRow = {
+  role_code: SchoolUserRole | null;
+  permission: Permission | null;
+  granted: boolean | null;
+  ord: string | null;
+};
+
 /** Table `role_permissions`. */
 export type RolePermissionsRow = {
   role_code: SchoolUserRole;
@@ -789,6 +797,34 @@ export type SchoolEmailDomainsRow = {
   verified_at: Date | null;
   verified_by_id: string | null;
   created_at: Date;
+};
+
+/** View `school_open_invites`. */
+export type SchoolOpenInvitesRow = {
+  id: string | null;
+  school_id: string | null;
+  email: string | null;
+  role: SchoolUserRole | null;
+  created_at: Date | null;
+  expires_at: Date | null;
+  expired: boolean | null;
+  invited_by: string | null;
+  invited_by_email: string | null;
+};
+
+/** View `school_people`. */
+export type SchoolPeopleRow = {
+  school_user_id: string | null;
+  school_id: string | null;
+  school_name: string | null;
+  email: string | null;
+  name: string | null;
+  title: string | null;
+  role: SchoolUserRole | null;
+  confirmed: boolean | null;
+  verification_method: string | null;
+  created_at: Date | null;
+  permissions: string[] | null;
 };
 
 /** View `school_user_effective_permissions`. */
