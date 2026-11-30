@@ -258,6 +258,31 @@ const unverifiedSchools = new Set(
 
 const SPECIALISMS = new Set(['Counseling', 'Learning Support']);
 
+/* 0025 made the two region columns an enum of six continents, and the bundle
+   still says "East Asia", "Latin America" and "Any region". Same collapse the
+   migration's continent_of() performs, so a reseed lands where a migrated row
+   already is. */
+const CONTINENT_OF = {
+  'africa': 'Africa', 'europe': 'Europe', 'western europe': 'Europe',
+  'north america': 'North America', 'usa': 'North America', 'canada': 'North America',
+  'oceania': 'Oceania', 'australia': 'Oceania', 'new zealand': 'Oceania',
+  'east asia': 'Asia', 'southeast asia': 'Asia', 'south asia': 'Asia',
+  'central asia': 'Asia', 'middle east': 'Asia',
+  'latin america': 'South America', 'south america': 'South America',
+  'brazil': 'South America',
+};
+const ALL_CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
+
+const continents = (regions) => {
+  const out = new Set();
+  for (const r of arr(regions)) {
+    const key = String(r).trim().toLowerCase();
+    if (key === 'any region') ALL_CONTINENTS.forEach((c) => out.add(c));
+    else if (CONTINENT_OF[key]) out.add(CONTINENT_OF[key]);
+  }
+  return [...out].sort();
+};
+
 const specialismsOf = (x) => arr(x.subjects).filter((s) => SPECIALISMS.has(s));
 const subjectsOf = (x) => arr(x.subjects).filter((s) => !SPECIALISMS.has(s));
 
@@ -287,7 +312,7 @@ const SEEDED = ['document_access_log', 'audit_log', 'notifications', 'messages',
   'interviews', 'references_', 'documents', 'application_stage_history', 'applications',
   'job_postings', 'criteria_catalog', 'school_user_grants',
   'school_user_invites', 'school_email_domains', 'school_users', 'platform_users',
-  'candidate_role_families', 'candidates',
+  'candidate_degrees', 'candidate_role_families', 'candidates',
   'subscriptions', 'schools', 'plans', 'platform_settings'];
 
 /** The bundle's word for the person, in the schema's vocabulary. */
@@ -392,13 +417,18 @@ try {
     timezone: t.timezone, nationality: t.nationality, nationalities: arr(t.nationalities),
     languages: arr(t.languages), subjects: subjectsOf(t),
     specialisms: specialismsOf(t), grade_levels: arr(t.gradeLevels),
-    curriculum_experience: arr(t.curriculumExperience), regions_worked: arr(t.regionsWorked),
-    preferred_regions: arr(t.preferredRegions), highest_degree: t.highestDegree,
+    curriculum_experience: arr(t.curriculumExperience),
+    regions_worked: continents(t.regionsWorked),
+    preferred_regions: continents(t.preferredRegions), highest_degree: t.highestDegree,
     degree_field: t.degreeField, years_experience: t.yearsExperience ?? 0,
     years_in_subject: t.yearsInSubject, leadership_years: t.leadershipYears ?? 0,
     first_time_international: t.firstTimeInternational ?? false,
     coaching_capable: t.coachingCapable ?? false, coaching_activities: arr(t.coachingActivities),
-    dependents: t.dependents ?? 0, available_from: t.availableFrom,
+    // 0024 derives `dependents` from these two, so the bundle's number is
+    // seeded as children and the couples pass below moves one of them over —
+    // the same split the migration made, so a reseed matches a migrated row.
+    children: t.dependents ?? 0, available_from: t.availableFrom,
+    short_bio: t.headline,
     salary_expectation_min_usd: t.salaryExpectationMinUsd,
     salary_expectation_max_usd: t.salaryExpectationMaxUsd,
     profile_completeness: t.profileCompleteness ?? 0,
@@ -411,10 +441,36 @@ try {
   n.candidate_role_families = await insert('candidate_role_families', declarations,
     (d) => ({ candidate_id: d.candidate, role_family: d.family }));
 
+  // 0023 made the list the source of the pair, so a bundle that wrote only
+  // the columns would reseed into 136 candidates holding a degree the profile
+  // form cannot see. One row each, derived — nothing invented.
+  const degrees = data.teachers
+    .filter((t) => t.highestDegree)
+    .map((t) => ({ candidate: t.id, level: t.highestDegree,
+                   field: (t.degreeField ?? '').trim() || null }));
+  n.candidate_degrees = await insert('candidate_degrees', degrees,
+    (d) => ({ candidate_id: d.candidate, level: d.level, field: d.field }));
+
+  // 0025: the tick follows the document, the way the migration backfilled it.
+  // Documents are seeded after this, so it reads the bundle rather than them.
+  const certified = [...new Set(data.documents
+    .filter((d) => d.type === 'teaching_certificate')
+    .map((d) => d.teacherId))];
+  for (const id of certified) {
+    await client.query(
+      'UPDATE candidates SET holds_teaching_certificate = true WHERE id = $1', [id]);
+  }
+  n.teaching_certificates_claimed = certified.length;
+
   // partner_candidate_id is a self-reference, so it waits for every row to exist.
   let couples = 0;
   for (const t of data.teachers) if (t.partnerTeacherId) {
-    await client.query('UPDATE candidates SET partner_candidate_id = $2 WHERE id = $1',
+    await client.query(
+      `UPDATE candidates
+       SET    partner_candidate_id = $2,
+              partner_relocating = true,
+              children = GREATEST(children - 1, 0)
+       WHERE  id = $1`,
       [t.id, t.partnerTeacherId]);
     couples++;
   }
@@ -592,6 +648,28 @@ try {
   await one('per-user permission deltas recorded', 'SELECT count(*) FROM school_user_grants', grants.length);
   await one('role families declared', 'SELECT count(*) FROM candidate_role_families',
     declarations.length);
+  await one('regions outside the six continents',
+    `SELECT count(*) FROM candidates c
+     WHERE EXISTS (SELECT 1 FROM unnest(c.regions_worked) r
+                   WHERE r::text NOT IN ('Africa','Asia','Europe','North America',
+                                         'South America','Oceania'))`, 0);
+  await one('degrees recorded', 'SELECT count(*) FROM candidate_degrees', degrees.length);
+  // 0024: the number a school filters on is the two answers added up, never
+  // typed. If this ever disagrees the trigger is not firing.
+  await one('candidates whose dependents disagree with the household',
+    `SELECT count(*) FROM candidates
+     WHERE dependents <> children + CASE WHEN partner_relocating THEN 1 ELSE 0 END`, 0);
+  await one('dependents the bundle stated, still stated',
+    'SELECT COALESCE(sum(dependents), 0)::int FROM candidates',
+    data.teachers.reduce((n, t) => n + (t.dependents ?? 0), 0));
+  // The pair is derived now (0023). If these two ever disagree the trigger is
+  // not firing, and every advanced_degree score is reading a stale column.
+  await one('candidates whose highest degree disagrees with their list',
+    `SELECT count(*) FROM candidates c
+     WHERE c.highest_degree IS DISTINCT FROM (
+             SELECT d.level FROM candidate_degrees d
+             WHERE d.candidate_id = c.id
+             ORDER BY d.level DESC, d.created_at, d.id LIMIT 1)`, 0);
   await one('candidates declaring no role family',
     `SELECT count(*) FROM candidates c
      WHERE NOT EXISTS (SELECT 1 FROM candidate_role_families f WHERE f.candidate_id = c.id)`, 0);

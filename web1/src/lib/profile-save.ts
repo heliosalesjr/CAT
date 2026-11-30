@@ -1,5 +1,11 @@
 import "server-only";
-import { completenessBreakdown, setRoleFamilies, updateCandidate } from "./db/candidates.ts";
+import {
+  candidateIdByEmail,
+  completenessBreakdown,
+  setDegrees,
+  setRoleFamilies,
+  updateCandidate,
+} from "./db/candidates.ts";
 import { parseProfileForm, type ProfileSaveState } from "./profile-fields.ts";
 
 /**
@@ -15,7 +21,29 @@ export async function applyProfileSave(
   candidateId: string,
   form: FormData,
 ): Promise<ProfileSaveState> {
-  const { patch, families, problems } = parseProfileForm(form);
+  const { patch, families, degrees, partnerEmail, problems } = parseProfileForm(form);
+
+  // The partner is named by an address and stored as an id, and only the
+  // database can turn one into the other — so it is resolved here, with the
+  // other problems, rather than reported after half the form has saved.
+  if (partnerEmail !== null) {
+    if (!partnerEmail) {
+      patch.partnerCandidateId = null;
+    } else {
+      const found = await candidateIdByEmail(partnerEmail);
+      if (!found) {
+        problems.push({
+          field: "partnerEmail",
+          message: "does not match an account here. They can add you from their side once they have one.",
+        });
+      } else if (found === candidateId) {
+        problems.push({ field: "partnerEmail", message: "is your own account" });
+      } else {
+        patch.partnerCandidateId = found;
+      }
+    }
+  }
+
   if (problems.length) return { status: "invalid", problems };
 
   try {
@@ -23,6 +51,10 @@ export async function applyProfileSave(
     // Null means this submission did not carry the question, so the existing
     // answer stands — the form posts a marker when it did.
     if (families) await setRoleFamilies(candidateId, families);
+    // Same rule for the degrees, and it has to run after updateCandidate:
+    // the trigger in 0023 writes highest_degree, and a patch arriving later
+    // would be computing completeness from the degree that was there before.
+    if (degrees) await setDegrees(candidateId, degrees);
   } catch (err) {
     // Database refusals arrive here with messages written to be read: a
     // subject outside the catalog, a field that is not editable, a salary

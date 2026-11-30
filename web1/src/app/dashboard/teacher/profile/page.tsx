@@ -4,6 +4,8 @@ import { Avatar } from "@/components/dashboard/Avatar";
 import { ProfileForm } from "@/components/dashboard/ProfileForm";
 import {
   candidateById,
+  degreesFor,
+  partnerEmailFor,
   documentsFor,
   practiceOptions,
   referencesFor,
@@ -51,12 +53,15 @@ export default async function ProfilePage({
   };
 
   if (actor?.type === "candidate") {
-    const [candidate, families, documents, references] = await Promise.all([
-      candidateById(actor.id),
-      roleFamiliesFor(actor.id),
-      documentsFor(actor.id),
-      referencesFor(actor.id),
-    ]);
+    const [candidate, families, degrees, partnerEmail, documents, references] =
+      await Promise.all([
+        candidateById(actor.id),
+        roleFamiliesFor(actor.id),
+        degreesFor(actor.id),
+        partnerEmailFor(actor.id),
+        documentsFor(actor.id),
+        referencesFor(actor.id),
+      ]);
     if (!candidate) throw new Error(`signed in as a candidate that is gone: ${actor.id}`);
 
     const name = `${candidate.firstName} ${candidate.lastName}`;
@@ -69,7 +74,12 @@ export default async function ProfilePage({
           backHref="/dashboard/teacher"
         />
         <ProfileForm
-          profile={candidate as unknown as Record<string, unknown>}
+          // The degrees ride in with the row because the form reads every
+          // field the same way; they are a table, not a column (0023), and
+          // `setDegrees` is what saves them.
+          profile={
+            { ...candidate, degrees, partnerEmail } as unknown as Record<string, unknown>
+          }
           documents={documents}
           references={references}
           roleFamilies={families}

@@ -25,10 +25,13 @@ import {
   candidateById,
   completenessBreakdown,
   createCandidate,
+  degreesFor,
   isRankable,
+  partnerEmailFor,
   practiceOptions,
   readiness,
   roleFamiliesFor,
+  setDegrees,
   setRoleFamilies,
   updateCandidate,
 } from "../src/lib/db/candidates.ts";
@@ -128,6 +131,21 @@ check(
 );
 check(daniel?.createdAt instanceof Date, "a timestamptz column is a Date");
 check(Array.isArray(daniel?.subjects), "a text[] column is an array");
+// The one that was not. `curriculum[]` has no fixed oid, so node-postgres
+// handed back the literal '{IB_DP,AP}' and the generated type said
+// Curriculum[]. The profile form read it as empty, showed no curricula, and
+// saved that back over the row. Nothing threw, so only a check like this one
+// can hold the parser in place.
+check(
+  Array.isArray(daniel?.curriculumExperience) && daniel.curriculumExperience.includes("IB_DP"),
+  "an enum[] column is an array too, not the literal Postgres sent",
+);
+check(
+  Array.isArray((await query<{ role_families: string[] }>(
+    `SELECT role_families FROM candidates_with_role_families WHERE id = 'tch_0001'`,
+  ))[0]?.roleFamilies),
+  "... including one built by a view",
+);
 check(await candidateById("tch_nope") === null, "a missing candidate is null, not a throw");
 
 /* ------------------------------------------------------------- permissions */
@@ -293,7 +311,6 @@ const filled = await updateCandidate(fresh.id, {
   subjects: ["Mathematics"],
   curriculumExperience: ["IB_PYP"],
   nationality: "United States",
-  highestDegree: "masters",
   availableFrom: "2027-08-01",
 });
 check(
@@ -310,6 +327,43 @@ await refuses(
   () => updateCandidate(fresh.id, { profileCompleteness: 100 }),
   "a patch cannot write the number the trigger owns",
 );
+
+await refuses(
+  // @ts-expect-error — 0023 derives it from the list, so it left EDITABLE
+  () => updateCandidate(fresh.id, { highestDegree: "masters" }),
+  "the highest degree cannot be patched behind the list's back",
+);
+
+// 0023: the list is what a candidate holds, the pair is what the ranking
+// reads, and the second must follow the first without the app arranging it.
+await setDegrees(fresh.id, [
+  { level: "bachelors", field: "Mathematics" },
+  { level: "masters", field: "Educational Leadership" },
+]);
+const held = await degreesFor(fresh.id);
+check(
+  held.length === 2 && held[0].level === "masters" && held[1].level === "bachelors",
+  "every degree is kept, highest first",
+);
+const withDegrees = await candidateById(fresh.id);
+check(
+  withDegrees?.highestDegree === "masters"
+    && withDegrees?.degreeField === "Educational Leadership",
+  "... and the pair the ranking reads is derived from the top of it",
+);
+await refuses(
+  () => setDegrees(fresh.id, [
+    { level: "masters", field: "Education" },
+    { level: "masters", field: "Education" },
+  ]),
+  "the same degree in the same field twice is refused",
+);
+await setDegrees(fresh.id, []);
+check(
+  (await candidateById(fresh.id))?.highestDegree === null,
+  "clearing the list clears the pair rather than stranding the old answer",
+);
+await setDegrees(fresh.id, [{ level: "masters", field: "Educational Leadership" }]);
 
 await setRoleFamilies(fresh.id, ["teacher", "administrator"]);
 check(
@@ -484,18 +538,49 @@ check(
   f.append("subjects", "General Science");
   f.append("curriculumExperience", "IB_DP");
   f.set("coachingCapable__sent", "1");
-  const { patch, families, problems } = parseProfileForm(f);
+  f.set("linkedinUrl", "  www.linkedin.com/in/daniel-francis/  ");
+  f.set("shortBio", "  Nine years of DP Chemistry across three continents.  ");
+  f.set("dateOfBirth", "1990-04-12");
+  f.set("gender", "prefer_not_to_say");
+  f.set("degrees__sent", "1");
+  f.append("degrees__level", "bachelors");
+  f.append("degrees__field", "Chemistry");
+  f.append("degrees__level", "doctorate");
+  f.append("degrees__field", "   ");
+  f.append("degrees__level", "");
+  f.append("degrees__field", "");
+  const { patch, families, degrees, problems } = parseProfileForm(f);
 
   check(problems.length === 0, "a well-filled form parses with no complaints");
   check(patch.headline === "DP Chemistry teacher", "text is trimmed");
+  check(
+    patch.shortBio === "Nine years of DP Chemistry across three continents.",
+    "a bio is trimmed the same way one line of text is",
+  );
+  check(patch.gender === "prefer_not_to_say", "declining to say is stored, not left empty");
   check(patch.yearsExperience === 9, "a number arrives as a number");
   check(patch.availableFrom === "2027-08-01", "a date stays the string the column wants");
   check(
     JSON.stringify(patch.languages) === '["English","Spanish","French"]',
     "a typed list splits on commas and newlines",
   );
+  check(
+    patch.linkedinUrl === "https://www.linkedin.com/in/daniel-francis",
+    "a profile address pasted without a scheme is completed, not refused",
+  );
   check(patch.coachingCapable === false, "an unticked checkbox saves false, not nothing");
+  check(
+    JSON.stringify(patch.coachingActivities) === "[]",
+    "saying you do not coach clears the activities the screen stopped asking for",
+  );
   check(families === null, "a form that did not ask about role families leaves them alone");
+  check(
+    degrees?.length === 2 && degrees[0].level === "doctorate",
+    "degrees come back highest first whatever order they were sent in",
+  );
+  check(degrees?.[0].field === null, "a degree with no field of study is null, not empty");
+  check(degrees?.length === 2, "a row the person added and left blank is not a degree");
+  check(!("degrees" in patch), "the list is not a column, so it stays out of the patch");
   check(!("firstName" in patch), "a field the form did not send is not in the patch");
 }
 
@@ -503,8 +588,15 @@ check(
   const f = new FormData();
   f.set("yearsExperience", "nine");
   f.set("availableFrom", "next August");
-  f.set("highestDegree", "honorary");
+  f.set("linkedinUrl", "https://www.linkedin.com/company/a-school");
+  f.set("dateOfBirth", "2019-01-01");
+  f.set("gender", "other");
+  f.set("degrees__sent", "1");
+  f.append("degrees__level", "honorary");
+  f.append("degrees__field", "Alchemy");
   f.append("curriculumExperience", "IB_MADE_UP");
+  f.set("preferredRegions__sent", "1");
+  f.append("preferredRegions", "Middle East");
   f.set("salaryExpectationMinUsd", "60000");
   f.set("salaryExpectationMaxUsd", "50000");
   f.set("roleFamilies__sent", "1");
@@ -513,14 +605,46 @@ check(
 
   check(named("yearsExperience"), "a number that is not a number is refused");
   check(named("availableFrom"), "a date that is not a date is refused");
-  check(named("highestDegree"), "a degree outside the enum is refused");
+  check(named("degrees"), "a degree outside the enum is refused");
+  check(named("linkedinUrl"), "anything that is not a LinkedIn profile is refused");
+  check(named("dateOfBirth"), "a date of birth that makes a child is refused");
+  check(named("gender"), "an answer the column does not offer is refused");
   check(named("curriculumExperience"), "a curriculum outside the list is refused");
+  check(
+    named("preferredRegions"),
+    "a region that is not a continent is refused — the free-text days are over",
+  );
   check(
     named("salaryExpectationMaxUsd"),
     "a salary range that runs backwards names the field to fix, not a constraint",
   );
   check(named("roleFamilies"), "clearing every role family is refused");
-  check(problems.length === 6, "every problem is reported at once, not one per submit");
+  check(problems.length === 10, "every problem is reported at once, not one per submit");
+}
+
+// The optional field: empty is an answer, a page that is not a person is not.
+{
+  const f = new FormData();
+  f.set("linkedinUrl", "   ");
+  const { patch, problems } = parseProfileForm(f);
+  check(problems.length === 0, "an optional field left empty is not a problem");
+  check(patch.linkedinUrl === null, "... and clears what was there");
+
+  for (const bad of ["my profile", "https://linkedin.com", "https://example.com/in/me",
+                     "linkedin.com/feed/update/123"]) {
+    const g = new FormData();
+    g.set("linkedinUrl", bad);
+    check(
+      parseProfileForm(g).problems.some((p) => p.field === "linkedinUrl"),
+      `"${bad}" is not a LinkedIn profile`,
+    );
+  }
+  for (const good of ["linkedin.com/in/me", "http://uk.linkedin.com/in/me-123",
+                      "https://www.linkedin.com/pub/me/1/2/3"]) {
+    const g = new FormData();
+    g.set("linkedinUrl", good);
+    check(parseProfileForm(g).problems.length === 0, `"${good}" is accepted`);
+  }
 }
 
 // And the patch the parser produces goes through the data layer unchanged.
@@ -559,13 +683,16 @@ check(
   f.append("gradeLevels", "high");
   f.set("yearsExperience", "9");
   f.set("yearsInSubject", "9");
-  f.set("highestDegree", "masters");
-  f.set("degreeField", "Chemistry Education");
+  f.set("degrees__sent", "1");
+  f.append("degrees__level", "masters");
+  f.append("degrees__field", "Chemistry Education");
+  f.append("degrees__level", "bachelors");
+  f.append("degrees__field", "Chemistry");
   f.set("availableFrom", "2027-08-01");
   f.set("preferredRegions__sent", "1");
-  f.append("preferredRegions", "East Asia");
+  f.append("preferredRegions", "Asia");
   f.set("regionsWorked__sent", "1");
-  f.append("regionsWorked", "Middle East");
+  f.append("regionsWorked", "Asia");
   f.set("languages__sent", "1");
   f.append("languages", "English");
   f.set("salaryExpectationMinUsd", "58000");
@@ -591,6 +718,88 @@ check(
   );
   check(after!.availableFrom === "2027-08-01", "a date landed as a calendar date");
   check((await roleFamiliesFor(fresh.id)).length === 2, "and both role families landed");
+  check((await degreesFor(fresh.id)).length === 2, "both degrees landed");
+  check(
+    after!.highestDegree === "masters" && after!.degreeField === "Chemistry Education",
+    "... and saving the list is what moved the pair the ranking reads",
+  );
+}
+
+// The teaching certificate, which is a question for some people and not
+// others — and the weights have to total 100 either way.
+{
+  const lines = await completenessBreakdown(fresh.id);
+  const cert = lines.find((l) => l.field === "teaching_certificate");
+  check(lines.reduce((n, l) => n + l.weight, 0) === 100, "the weights still total 100");
+  check(cert?.weight === 4, "the certificate is worth four");
+  // `fresh` declared teacher and administrator earlier in this file.
+  check(cert?.present === false, "a classroom candidate without one has not answered it");
+
+  await updateCandidate(fresh.id, { holdsTeachingCertificate: true });
+  check(
+    (await completenessBreakdown(fresh.id)).find((l) => l.field === "teaching_certificate")
+      ?.present === true,
+    "... and saying they hold one answers it",
+  );
+
+  await updateCandidate(fresh.id, { holdsTeachingCertificate: false });
+  await setRoleFamilies(fresh.id, ["support_staff"]);
+  check(
+    (await completenessBreakdown(fresh.id)).find((l) => l.field === "teaching_certificate")
+      ?.present === true,
+    "somebody not looking for a classroom post is not asked, so not penalised",
+  );
+  await setRoleFamilies(fresh.id, ["teacher", "administrator"]);
+}
+
+// The household: two answers in, one derived number out, and a partner named
+// by an address the database turns into a link.
+{
+  const f = new FormData();
+  f.set("partnerRelocating__sent", "1");
+  f.set("partnerRelocating", "true");
+  f.set("children", "2");
+  f.set("partnerEmail", "  D.Francis@example.test  ");
+  const result = await applyProfileSave(fresh.id, f);
+  check(result?.status === "saved", "a household saves");
+  const after = await candidateById(fresh.id);
+  check(after?.children === 2 && after.partnerRelocating === true, "both answers landed");
+  check(after?.dependents === 3, "... and dependents is the two of them added up");
+  check(
+    after?.partnerCandidateId === "tch_0001",
+    "an address is resolved to the account behind it",
+  );
+  check(
+    (await partnerEmailFor(fresh.id))?.toLowerCase() === "d.francis@example.test",
+    "... and reads back as the address, for the form to show",
+  );
+
+  const bad = new FormData();
+  bad.set("partnerEmail", "nobody@example.test");
+  const refused = await applyProfileSave(fresh.id, bad);
+  check(
+    refused?.status === "invalid"
+      && refused.problems.some((p) => p.field === "partnerEmail"),
+    "an address with no account here is refused, not silently dropped",
+  );
+
+  const self = new FormData();
+  self.set("partnerEmail", "newteacher@example.test");
+  const own = await applyProfileSave(fresh.id, self);
+  check(
+    own?.status === "invalid" && own.problems.some((p) => p.field === "partnerEmail"),
+    "and nobody is their own partner",
+  );
+
+  const gone = new FormData();
+  gone.set("partnerRelocating__sent", "1");
+  const cleared = await applyProfileSave(fresh.id, gone);
+  check(cleared?.status === "saved", "saying no partner is moving saves");
+  const now = await candidateById(fresh.id);
+  check(
+    now?.partnerCandidateId === null && now.dependents === 2,
+    "... and unlinks the partner rather than leaving them behind the question",
+  );
 }
 
 // A refusal leaves the row exactly as it was, because validation runs first.

@@ -3,11 +3,15 @@
 import { useActionState, useState } from "react";
 import type { CandidateDoc, CandidateRef } from "@/lib/dashboard-data";
 import {
+  CONTINENTS,
   CURRICULA,
   DEGREES,
+  GENDERS,
   GRADE_LEVELS,
   PROFILE_SECTIONS,
   ROLE_FAMILY_LABELS,
+  byDegreeRank,
+  type DegreeEntry,
   type ProfileField,
   type ProfileSaveState,
 } from "@/lib/profile-fields";
@@ -38,7 +42,7 @@ import {
 
 export type PracticeOption = { id: string; label: string };
 
-type Values = Record<string, string | string[] | boolean>;
+type Values = Record<string, string | string[] | boolean | DegreeEntry[]>;
 
 export function ProfileForm({
   profile,
@@ -67,7 +71,7 @@ export function ProfileForm({
   const [families, setFamilies] = useState<string[]>(roleFamilies);
   const [open, setOpen] = useState<string>("you");
 
-  const set = (name: string, v: string | string[] | boolean) =>
+  const set = (name: string, v: string | string[] | boolean | DegreeEntry[]) =>
     setValues((prev) => ({ ...prev, [name]: v }));
 
   const problem = (name: string) =>
@@ -120,9 +124,16 @@ export function ProfileForm({
       </section>
 
       {PROFILE_SECTIONS.map((s) => {
-        const done = s.fields.filter((f) => isFilled(values[f.name])).length;
+        // A question that is not being asked is not a question left
+        // unanswered, so both the list and the count are the shown fields:
+        // an optional one that nothing depends on, and a dependent one whose
+        // condition is not met, would otherwise hold the section below its
+        // own total for ever.
+        const shown = s.fields.filter((f) => isShown(f, values));
+        const counted = shown.filter((f) => !f.optional);
+        const done = counted.filter((f) => isAnswered(f, values[f.name])).length;
         const isOpen = open === s.id;
-        const bad = s.fields.some((f) => problem(f.name));
+        const bad = shown.some((f) => problem(f.name));
         return (
           <section
             key={s.id}
@@ -145,16 +156,16 @@ export function ProfileForm({
                       and width would relayout the header each time. */}
                   <span
                     style={{
-                      transform: `scaleX(${done / s.fields.length})`,
+                      transform: `scaleX(${done / Math.max(counted.length, 1)})`,
                       background:
-                        done === s.fields.length
+                        done === counted.length
                           ? "var(--positive)"
                           : "var(--stage-screening)",
                     }}
                   />
                 </span>
                 <span className="readout num">
-                  {bad ? "needs a fix" : `${done}/${s.fields.length}`}
+                  {bad ? "needs a fix" : `${done}/${counted.length}`}
                 </span>
               </span>
             </button>
@@ -166,7 +177,7 @@ export function ProfileForm({
             <div className="pf-body" data-open={isOpen || undefined}>
               <div className="pf-clip">
                 <div className="pf-fields">
-                  {s.fields.map((f) => (
+                  {shown.map((f) => (
                     <FieldInput
                       key={f.name}
                       field={f}
@@ -232,33 +243,56 @@ function FieldInput({
   options,
 }: {
   field: ProfileField;
-  value: string | string[] | boolean | undefined;
-  onChange: (v: string | string[] | boolean) => void;
+  value: Values[string] | undefined;
+  onChange: (v: Values[string]) => void;
   problem?: string;
   readOnly: boolean;
   options?: PracticeOption[];
 }) {
   const name = field.name as string;
-  const filled = isFilled(value);
+  const filled = isAnswered(field, value);
+
+  // A <label> hands every click inside it to its first control, which is
+  // fine for one input and wrong for a list of rows with their own buttons.
+  const Frame = field.kind === "degrees" ? "div" : "label";
 
   return (
-    <label className="pf-field" data-empty={!filled || undefined} data-bad={problem || undefined}>
+    <Frame
+      className="pf-field"
+      data-empty={(!filled && !field.optional) || undefined}
+      data-bad={problem || undefined}
+    >
       <span className="pf-label">
         {field.label}
-        {!filled && !problem && <span className="pf-missing readout">Not answered</span>}
+        {!filled && !problem && !field.optional && (
+          <span className="pf-missing readout">Not answered</span>
+        )}
+        {field.optional && <span className="readout">Optional</span>}
       </span>
 
       {field.kind === "bool" ? (
-        <span className="pf-bool">
+        /* Two buttons, not one tick. An unticked box said "no" and "I have
+           not got to this yet" in the same silence, which is why a section
+           could never be finished by somebody whose honest answer was no.
+           The column holds no third state — NOT NULL, defaulted — so the
+           screen stops implying there is one. */
+        <span className="pf-yesno" role="radiogroup" aria-label={field.label}>
           <input type="hidden" name={`${name}__sent`} value="1" />
-          <input
-            type="checkbox"
-            name={name}
-            checked={value === true}
-            disabled={readOnly}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-          <span>Yes</span>
+          {[true, false].map((answer) => (
+            <label key={String(answer)} className="pf-yn" data-on={value === answer || undefined}>
+              <input
+                type="radio"
+                name={`${name}__pick`}
+                checked={value === answer}
+                disabled={readOnly}
+                onChange={() => onChange(answer)}
+              />
+              <span>{answer ? "Yes" : "No"}</span>
+            </label>
+          ))}
+          {/* The radios carry the choice; this carries the value, because an
+              unchecked radio posts nothing at all. */}
+          {value === true && <input type="hidden" name={name} value="true" />}
         </span>
       ) : field.kind === "degree" ? (
         <select
@@ -274,10 +308,16 @@ function FieldInput({
             </option>
           ))}
         </select>
+      ) : field.kind === "degrees" ? (
+        <Degrees
+          entries={asDegrees(value)}
+          onChange={onChange}
+          readOnly={readOnly}
+        />
       ) : field.kind === "curricula" || field.kind === "grades" ? (
         <Choices
           name={name}
-          chosen={Array.isArray(value) ? value : []}
+          chosen={asStrings(value)}
           options={(field.kind === "curricula" ? CURRICULA : GRADE_LEVELS).map((o) => ({
             id: o.value,
             label: o.label,
@@ -285,10 +325,21 @@ function FieldInput({
           onChange={onChange}
           readOnly={readOnly}
         />
+      ) : field.kind === "continents" ? (
+        <Choices
+          name={name}
+          chosen={asStrings(value)}
+          options={CONTINENTS.map((o) => ({ id: o.value, label: o.label }))}
+          onChange={onChange}
+          readOnly={readOnly}
+          /* "Anywhere" is six ticks, not a seventh value: a sentinel in an
+             array is something every later query has to remember. */
+          selectAll="All six"
+        />
       ) : field.kind === "subjects" || field.kind === "specialisms" ? (
         <Choices
           name={name}
-          chosen={Array.isArray(value) ? value : []}
+          chosen={asStrings(value)}
           options={options ?? []}
           onChange={onChange}
           readOnly={readOnly}
@@ -297,10 +348,33 @@ function FieldInput({
       ) : field.kind === "tags" ? (
         <Tags
           name={name}
-          values={Array.isArray(value) ? value : []}
+          values={asStrings(value)}
           onChange={onChange}
           readOnly={readOnly}
         />
+      ) : field.kind === "longtext" ? (
+        <textarea
+          name={name}
+          rows={5}
+          maxLength={field.max}
+          value={typeof value === "string" ? value : ""}
+          readOnly={readOnly}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : field.kind === "select" ? (
+        <select
+          name={name}
+          value={typeof value === "string" ? value : ""}
+          disabled={readOnly}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">Not answered</option>
+          {(field.choices ?? GENDERS).map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
       ) : (
         <span className="pf-input-wrap">
           {field.kind === "money" && <span className="pf-prefix">$</span>}
@@ -311,7 +385,9 @@ function FieldInput({
                 ? "number"
                 : field.kind === "date"
                   ? "date"
-                  : "text"
+                  : field.kind === "partner"
+                    ? "email"
+                    : "text"
             }
             min={field.kind === "number" || field.kind === "money" ? 0 : undefined}
             maxLength={field.max}
@@ -327,8 +403,116 @@ function FieldInput({
       ) : (
         field.hint && <span className="pf-hint">{field.hint}</span>
       )}
-    </label>
+    </Frame>
   );
+}
+
+/**
+ * Every degree the candidate holds, highest first.
+ *
+ * One degree was never the truth — it was the column. A candidate with a BEd
+ * and an MA in educational leadership is a different hire depending on which
+ * one a post needs, and before 0023 the second one went in the headline.
+ *
+ * The order is not the person's to arrange: `highest_degree` is an ordered
+ * enum, so changing a level re-sorts the list and the top row is the one the
+ * ranking reads. Saying that on the first row is the whole explanation of why
+ * a list the person cannot drag is still in the right order. Typing a field
+ * of study does not re-sort, because a list that moves while you are writing
+ * in it is a list that loses what you wrote.
+ */
+function Degrees({
+  entries,
+  onChange,
+  readOnly,
+}: {
+  entries: DegreeEntry[];
+  onChange: (v: DegreeEntry[]) => void;
+  readOnly: boolean;
+}) {
+  const rows = entries.length ? entries : [{ level: "", field: "" }];
+
+  const write = (next: DegreeEntry[], resort: boolean) =>
+    onChange(resort ? [...next].sort(byDegreeRank) : next);
+
+  const edit = (i: number, part: Partial<DegreeEntry>) =>
+    write(rows.map((r, j) => (j === i ? { ...r, ...part } : r)), "level" in part);
+
+  return (
+    <span className="pf-degrees">
+      <input type="hidden" name="degrees__sent" value="1" />
+
+      {rows.map((row, i) => (
+        <span className="pf-degree" key={i}>
+          <span className="readout pf-degree-rank">
+            {i === 0 ? "Highest" : `Then`}
+          </span>
+          <select
+            name="degrees__level"
+            aria-label={i === 0 ? "Highest degree" : `Degree ${i + 1}`}
+            value={row.level}
+            disabled={readOnly}
+            onChange={(e) => edit(i, { level: e.target.value })}
+          >
+            <option value="">Not answered</option>
+            {DEGREES.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+          <span className="pf-input-wrap">
+            <input
+              name="degrees__field"
+              aria-label={i === 0 ? "Field of your highest degree" : `Field of degree ${i + 1}`}
+              placeholder="Field of study"
+              maxLength={200}
+              value={row.field}
+              readOnly={readOnly}
+              onChange={(e) => edit(i, { field: e.target.value })}
+            />
+          </span>
+          {/* The row stays removable while it is the only one, because
+              clearing the list is how somebody who holds no degree says so,
+              and the alternative is a row they cannot empty. */}
+          <button
+            type="button"
+            className="pf-degree-drop"
+            disabled={readOnly}
+            onClick={() => write(rows.filter((_, j) => j !== i), false)}
+          >
+            Remove<span className="sr-only"> degree {i + 1}</span>
+          </button>
+        </span>
+      ))}
+
+      {!readOnly && (
+        <span>
+          <button
+            type="button"
+            className="btn btn-quiet pf-degree-add"
+            onClick={() => write([...rows, { level: "", field: "" }], false)}
+          >
+            Add another degree
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The list kinds hold strings; `degrees` is the one that does not. */
+function asStrings(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : [];
+}
+
+/** Rows as the browser holds them: two strings, never null, never undefined. */
+function asDegrees(raw: unknown): DegreeEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null)
+    .map((r) => ({ level: String(r.level ?? ""), field: String(r.field ?? "") }))
+    .sort(byDegreeRank);
 }
 
 /** A list chosen from a fixed vocabulary. Checkboxes, so nothing is typed. */
@@ -339,6 +523,7 @@ function Choices({
   onChange,
   readOnly,
   filterable,
+  selectAll,
 }: {
   name: string;
   chosen: string[];
@@ -346,6 +531,8 @@ function Choices({
   onChange: (v: string[]) => void;
   readOnly: boolean;
   filterable?: boolean;
+  /** Label for a tick-everything shortcut. Omitted, there is no shortcut. */
+  selectAll?: string;
 }) {
   const [filter, setFilter] = useState("");
   const shown = filter
@@ -357,6 +544,22 @@ function Choices({
       {/* Marks the field as submitted even when nothing is ticked, so clearing
           a list saves as empty instead of being read as "not sent". */}
       <input type="hidden" name={`${name}__sent`} value="1" />
+      {selectAll && (
+        <span className="pf-allnone">
+          <button
+            type="button"
+            className="pf-link"
+            disabled={readOnly}
+            onClick={() =>
+              onChange(
+                chosen.length === options.length ? [] : options.map((o) => o.id),
+              )
+            }
+          >
+            {chosen.length === options.length ? "Clear all" : selectAll}
+          </button>
+        </span>
+      )}
       {filterable && options.length > 12 && (
         <input
           className="pf-filter"
@@ -478,7 +681,11 @@ function initial(profile: Record<string, unknown>): Values {
         case "specialisms":
         case "curricula":
         case "grades":
+        case "continents":
           v[f.name] = Array.isArray(raw) ? raw.map(String) : [];
+          break;
+        case "degrees":
+          v[f.name] = asDegrees(raw);
           break;
         default:
           v[f.name] = raw == null ? "" : String(raw);
@@ -488,7 +695,25 @@ function initial(profile: Record<string, unknown>): Values {
   return v;
 }
 
-function isFilled(v: string | string[] | boolean | undefined): boolean {
+/**
+ * Whether a field holds an answer. One definition, because the section count
+ * and the field's own "not answered" mark have to agree — they did not, and
+ * a section with two yes/no questions sat two short of its own total.
+ *
+ * A yes/no always holds one: the column is NOT NULL with a default, so there
+ * is no state in which the question is outstanding.
+ */
+function isAnswered(field: ProfileField, value: Values[string] | undefined): boolean {
+  return field.kind === "bool" || isFilled(value);
+}
+
+/** Whether a field is being asked at all — see `shownWhen` on ProfileField. */
+function isShown(field: ProfileField, values: Values): boolean {
+  if (!field.shownWhen) return true;
+  return values[field.shownWhen.field] === field.shownWhen.is;
+}
+
+function isFilled(v: Values[string] | undefined): boolean {
   if (Array.isArray(v)) return v.length > 0;
   if (typeof v === "boolean") return v;
   return typeof v === "string" && v.trim().length > 0;

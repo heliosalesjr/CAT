@@ -1339,6 +1339,20 @@
 
 /* A list chosen from a fixed vocabulary. */
 .pf-choices { display: flex; flex-direction: column; gap: 8px; }
+
+/* Tick-everything, for the one list where "anywhere" is a real answer. It is
+   a link rather than a button: it fills the field in, it does not submit or
+   confirm anything. */
+.pf-allnone { display: flex; justify-content: flex-end; margin-bottom: -2px; }
+.pf-link {
+  font: inherit; font-variation-settings: "wdth" 76; font-weight: 600;
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent-ink); text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-color: var(--rule);
+}
+.pf-link:hover:not(:disabled) { text-decoration-color: currentColor; }
+.pf-link:disabled { color: var(--ink-subtle); cursor: default; }
 .pf-filter {
   font: inherit;
   font-size: 13.5px;
@@ -1348,12 +1362,29 @@
   color: inherit;
   max-width: 18rem;
 }
+/* The vocabulary lists are the only controls on this form that were not
+   drawn as fields, so a list long enough to scroll had nothing to be cut off
+   against: the last row sliced through the middle and the hint underneath
+   read as text lying on top of the options. Same edge as every other control,
+   and the cut lands on a border.
+
+   `overflow-anchor: none` because the section opens by animating its height,
+   and Chrome's scroll anchoring answered that by scrolling the list — which
+   is how it came to be sitting mid-way through the alphabet the moment it
+   appeared. 26rem clears the 24-subject catalog outright; past that it
+   scrolls, inside something that now looks like it scrolls. */
 .pf-group {
   display: grid;
   gap: 2px 14px;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  max-height: 15rem;
+  align-content: start;
+  max-height: 26rem;
   overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  padding: 9px 12px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
 }
 .pf-opt {
   display: grid;
@@ -1367,6 +1398,41 @@
 .pf-opt input { accent-color: var(--stage-screening); }
 .pf-opt:has(input:checked) { font-weight: 600; }
 .pf-opt:has(input:disabled) { cursor: default; opacity: 0.75; }
+
+/* Every degree held, one row each.
+
+   A row is a rank, a level and what it was in, and the rank is a readout
+   rather than a number: "Highest" is the only position that means anything
+   here, because it is the one the ranking reads. The rest are "Then". */
+/* A list of rows is not a half-width field, and neither is a paragraph:
+   both take the whole grid, and a bio gets a measure worth reading. */
+.pf-field:has(.pf-degrees), .pf-field:has(textarea) { grid-column: 1 / -1; }
+.pf-field textarea { max-width: 48rem; }
+.pf-degrees { display: flex; flex-direction: column; gap: 8px; }
+.pf-degree {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(7rem, 11rem) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.pf-degree-rank { color: var(--ink-subtle); }
+.pf-degree:first-of-type .pf-degree-rank { color: var(--accent-ink); }
+.pf-degree .pf-input-wrap { flex: 1 1 auto; }
+.pf-degree-drop {
+  font: inherit; font-variation-settings: "wdth" 76; font-weight: 600;
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 7px 8px; border: 0; background: none; color: var(--ink-subtle);
+  cursor: pointer;
+}
+.pf-degree-drop:hover:not(:disabled) { color: var(--critical-ink); }
+.pf-degree-drop:disabled { opacity: .4; cursor: default; }
+.pf-degree-add { margin-top: 2px; }
+
+@media (max-width: 620px) {
+  .pf-degree { grid-template-columns: 1fr auto; }
+  .pf-degree-rank { grid-column: 1 / -1; }
+  .pf-degree .pf-input-wrap { grid-column: 1 / -1; }
+}
 
 /* A list the person types. */
 .pf-tags {
@@ -1411,8 +1477,27 @@
   outline: none;
 }
 
+/* Still the checkbox the posting form and the job list use. */
 .pf-bool { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
 .pf-bool input { accent-color: var(--stage-screening); }
+
+/* Yes and no, both visible, so neither is the absence of the other. Square
+   and hairlined like every other control; the chosen one changes ground
+   rather than growing a tick, which reads at a glance down a column. */
+.pf-yesno { display: inline-flex; }
+.pf-yn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--border-control); background: var(--surface);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.pf-yn + .pf-yn { border-left: 0; }
+.pf-yn input { accent-color: var(--accent-ink); }
+.pf-yn[data-on] { background: var(--surface-sunken); color: var(--ink); font-weight: 600; }
+.pf-yn:has(input:disabled) { cursor: default; opacity: .75; }
+@media (hover: hover) and (pointer: fine) {
+  .pf-yn:hover:not([data-on]):not(:has(input:disabled)) { background: var(--surface-raised); }
+}
 
 .pf-field select {
   font: inherit;

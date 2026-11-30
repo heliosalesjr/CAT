@@ -134,7 +134,7 @@ const FIELD_LABELS: Record<string, string> = {
   preferred_regions: "Where you would go",
   regions_worked: "Where you have worked",
   nationality: "Nationality",
-  headline: "Your headline",
+  short_bio: "A short bio",
   photo: "A photograph",
   years_in_subject: "Years in your specialism",
   salary_expectation: "Salary expectation",

@@ -2,7 +2,7 @@
 // Regenerate with `npm run db:types` after every migration;
 // `npm run db:types:check` fails if this file has drifted.
 //
-// 44 relations, 17 enums.
+// 45 relations, 19 enums.
 
 export type Json =
   | string | number | boolean | null
@@ -28,6 +28,14 @@ export type ApplicationStage =
   | "hired"
   | "rejected"
   | "withdrawn";
+
+export type Continent =
+  | "Africa"
+  | "Asia"
+  | "Europe"
+  | "North America"
+  | "South America"
+  | "Oceania";
 
 export type Curriculum =
   | "IB_PYP"
@@ -70,6 +78,12 @@ export type EmploymentType =
   | "full_time"
   | "part_time"
   | "fractional";
+
+export type Gender =
+  | "woman"
+  | "man"
+  | "non_binary"
+  | "prefer_not_to_say";
 
 export type HighestDegree =
   | "bachelors"
@@ -234,6 +248,15 @@ export type CandidateCompletenessBandsRow = {
   rankable: string | null;
 };
 
+/** Table `candidate_degrees`. */
+export type CandidateDegreesRow = {
+  id: string;
+  candidate_id: string;
+  level: HighestDegree;
+  field: string | null;
+  created_at: Date;
+};
+
 /** Table `candidate_role_families`. */
 export type CandidateRoleFamiliesRow = {
   candidate_id: string;
@@ -260,8 +283,8 @@ export type CandidatesRow = {
   subjects: string[];
   grade_levels: string[];
   curriculum_experience: Curriculum[];
-  regions_worked: string[];
-  preferred_regions: string[];
+  regions_worked: Continent[];
+  preferred_regions: Continent[];
   highest_degree: HighestDegree | null;
   degree_field: string | null;
   years_experience: number;
@@ -288,6 +311,15 @@ export type CandidatesRow = {
   specialisms: string[];
   email: string | null;
   auth_user_id: string | null;
+  short_bio: string | null;
+  date_of_birth: string | null;
+  gender: Gender | null;
+  personal_website_url: string | null;
+  partner_relocating: boolean;
+  children: number;
+  current_school_started_on: string | null;
+  current_school_ends_on: string | null;
+  holds_teaching_certificate: boolean;
 };
 
 /** View `candidates_with_role_families`. */
@@ -309,8 +341,8 @@ export type CandidatesWithRoleFamiliesRow = {
   subjects: string[] | null;
   grade_levels: string[] | null;
   curriculum_experience: Curriculum[] | null;
-  regions_worked: string[] | null;
-  preferred_regions: string[] | null;
+  regions_worked: Continent[] | null;
+  preferred_regions: Continent[] | null;
   highest_degree: HighestDegree | null;
   degree_field: string | null;
   years_experience: number | null;
@@ -335,6 +367,17 @@ export type CandidatesWithRoleFamiliesRow = {
   updated_at: Date | null;
   deleted_at: Date | null;
   specialisms: string[] | null;
+  email: string | null;
+  auth_user_id: string | null;
+  short_bio: string | null;
+  date_of_birth: string | null;
+  gender: Gender | null;
+  personal_website_url: string | null;
+  partner_relocating: boolean | null;
+  children: number | null;
+  current_school_started_on: string | null;
+  current_school_ends_on: string | null;
+  holds_teaching_certificate: boolean | null;
   role_families: RoleFamily[] | null;
 };
 

@@ -26,6 +26,10 @@ type Candidate = {
   currentSchool: string | null; nationality: string | null;
   profileCompleteness: number; yearsExperience: number; leadershipYears: number;
   avatarUrl: string | null; dependents: number;
+  // The bundle predates 0023 and still states one degree per candidate.
+  highestDegree: string | null; degreeField: string | null;
+  // ... and 0025, so these still say "East Asia" rather than a continent.
+  regionsWorked: string[]; preferredRegions: string[];
 };
 type Doc = {
   id: string; teacherId: string; type: string; status: string;
@@ -462,9 +466,55 @@ export function getCandidate(id: string) {
   return bundle.teachers.find((t) => t.id === id)!;
 }
 
-/** The full record, for the profile form. */
+const CONTINENT_OF: Record<string, string> = {
+  africa: "Africa", europe: "Europe", "western europe": "Europe",
+  "north america": "North America", usa: "North America", canada: "North America",
+  oceania: "Oceania", australia: "Oceania", "new zealand": "Oceania",
+  "east asia": "Asia", "southeast asia": "Asia", "south asia": "Asia",
+  "central asia": "Asia", "middle east": "Asia",
+  "latin america": "South America", "south america": "South America",
+  brazil: "South America",
+};
+
+const ALL_CONTINENTS = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
+
+function toContinents(regions: unknown): string[] {
+  if (!Array.isArray(regions)) return [];
+  const out = new Set<string>();
+  for (const r of regions) {
+    const key = String(r).trim().toLowerCase();
+    if (key === "any region") ALL_CONTINENTS.forEach((c) => out.add(c));
+    else if (CONTINENT_OF[key]) out.add(CONTINENT_OF[key]);
+  }
+  return [...out].sort();
+}
+
+/**
+ * The full record, for the profile form.
+ *
+ * The bundle predates 0023 and carries the one degree the column held, so
+ * the demo gets the same single-entry list the migration backfilled for
+ * everybody else. Deriving it here rather than editing the bundle keeps
+ * `docs/mock-data.json` the schema contract it is described as.
+ */
 export function getCandidateRecord(id: string): Record<string, unknown> {
-  return bundle.teachers.find((t) => t.id === id) as unknown as Record<string, unknown>;
+  const t = bundle.teachers.find((x) => x.id === id)!;
+  return {
+    ...t,
+    // 0024 copied every headline into the bio; the bundle predates both, so
+    // the demo reads the same way the migrated rows do.
+    shortBio: t.headline,
+    // The bundle predates 0025 and still says "East Asia". Same collapse as
+    // `continent_of()` in that migration, so the demo ticks what a migrated
+    // row holds.
+    regionsWorked: toContinents(t.regionsWorked),
+    preferredRegions: toContinents(t.preferredRegions),
+    partnerRelocating: false,
+    children: t.dependents ?? 0,
+    degrees: t.highestDegree
+      ? [{ level: t.highestDegree, field: t.degreeField ?? null }]
+      : [],
+  } as unknown as Record<string, unknown>;
 }
 
 export function getCandidateSummary(id: string): CandidateSummary {

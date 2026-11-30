@@ -100,6 +100,11 @@ button, a script — inherits every rule for free.
 | A work permit blocks, a second passport unblocks | `0022` | `posting_excludes_candidate()` |
 | An unconfirmed school user sees no pipeline | `0016`, page | zero permissions resolved in SQL; the page tests the set, not `verified_at` |
 | Subjects and specialisms come from one catalog | `0017` | `validate_practice_arrays` |
+| A candidate's highest degree is the top of their degree list, never typed beside it | `0023` | `candidate_degrees_sync_row`; the pair left `EDITABLE` |
+| `dependents` is a partner plus the children, added up by the database | `0024` | `candidates_set_dependents`; the column left `EDITABLE` |
+| Age and gender are stored and are not in what a school sees of an applicant | `0024` | `posting_applications` names its columns; neither is one |
+| Regions are six continents, on both region fields | `0025` | the `continent` enum; `continent_of()` holds the collapse |
+| A teaching certificate counts only for somebody seeking a classroom post | `0025` | the breakdown reads `candidate_seeks(..., 'teacher')` |
 | Ranking criteria: 3–5, distinct, catalogued | `0004` | `job_postings_validate_criteria` |
 | The plan is a ceiling on ranking, never a floor | `0009` | `job_postings_enforce_plan` |
 | Access logs are append-only | `0014` | triggers on `document_access_log`, `audit_log` |

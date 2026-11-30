@@ -32,7 +32,7 @@ because nothing checks it against the database; this can, and
 `npm run db:types:check` fails the build if a migration lands without it being
 regenerated. Run it after every migration.
 
-**Three Postgres types that lie by default**, parsed in `client.ts` and typed
+**Four Postgres types that lie by default**, parsed in `client.ts` and typed
 to match — change the two together or the types start lying:
 
 | | | |
@@ -40,6 +40,7 @@ to match — change the two together or the types start lying:
 | `date` | → `string` | node-postgres returns a `Date` at **local** midnight, so `available_from` of 2027-08-01 becomes July 31st on a server west of UTC. Kept as `'YYYY-MM-DD'`. |
 | `numeric` | → `number` | Every numeric here is a small display value; money is `int` USD. Add a numeric money column and this parser has to go. |
 | `int8` | → `string` | bigserial ids exceed exact JS integers, and nothing does arithmetic on them. |
+| `enum[]` | → `string[]` | node-postgres parses `text[]` and knows nothing about `curriculum[]`, so it handed back the literal `'{IB_DP,AP}'` while the generated type said `Curriculum[]`. The profile form read that as empty, showed no curricula and saved the empty list back over the row. The oids are assigned by the migration, so they are discovered once per process rather than listed. |
 
 Rows arrive camelCase. The mapping is top-level keys only, and that restriction
 is load-bearing: `criterion_scores` is a jsonb object keyed by criterion id,

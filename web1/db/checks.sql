@@ -24,8 +24,11 @@ BEGIN
   EXECUTE sql;
   RAISE EXCEPTION 'FAIL  % -- it was ALLOWED', what;
 EXCEPTION
+  -- invalid_text_representation is how a value outside an enum arrives, and
+  -- a closed enum is one of the things this file is here to prove.
   WHEN raise_exception OR check_violation OR unique_violation
-    OR not_null_violation OR foreign_key_violation THEN
+    OR not_null_violation OR foreign_key_violation
+    OR invalid_text_representation THEN
     IF SQLERRM LIKE 'FAIL%' THEN RAISE; END IF;
     RAISE NOTICE 'ok    % -- %', what, left(SQLERRM, 64);
 END $$;
@@ -613,3 +616,145 @@ SELECT check_assert(NOT EXISTS (
     WHERE table_name = 'candidate_applications'
       AND column_name IN ('shortlisted', 'internal_notes')),
   '14 · the candidate-facing view cannot leak a shortlist, by construction');
+
+-- ============================================ 15 · every degree (0023)
+
+-- The pair on `candidates` is derived now. These prove the derivation,
+-- because every advanced_degree score and 10 points of completeness read the
+-- column and not the list.
+INSERT INTO candidates (id, first_name, last_name, timezone)
+  VALUES ('tch_check_deg', 'Three', 'Degrees', 'UTC');
+INSERT INTO candidate_degrees (candidate_id, level, field) VALUES
+  ('tch_check_deg', 'bachelors', 'Chemistry'),
+  ('tch_check_deg', 'masters',   'Educational Leadership');
+
+SELECT check_assert((SELECT highest_degree = 'masters' AND degree_field = 'Educational Leadership'
+                     FROM candidates WHERE id = 'tch_check_deg'),
+  '15 · the pair follows the top of the list');
+SELECT check_assert((SELECT count(*) FROM candidate_degrees
+                     WHERE candidate_id = 'tch_check_deg') = 2,
+  '15 · ... and the degree below it is kept, not replaced');
+
+-- Order is the enum's, so a doctorate added last still takes the top.
+INSERT INTO candidate_degrees (candidate_id, level, field)
+  VALUES ('tch_check_deg', 'doctorate', 'Science Education');
+SELECT check_assert((SELECT highest_degree = 'doctorate'
+                     FROM candidates WHERE id = 'tch_check_deg'),
+  '15 · a degree added later takes the top if it outranks the others');
+
+DELETE FROM candidate_degrees WHERE candidate_id = 'tch_check_deg' AND level = 'doctorate';
+SELECT check_assert((SELECT highest_degree = 'masters'
+                     FROM candidates WHERE id = 'tch_check_deg'),
+  '15 · removing it hands the top back');
+DELETE FROM candidate_degrees WHERE candidate_id = 'tch_check_deg';
+SELECT check_assert((SELECT highest_degree IS NULL AND degree_field IS NULL
+                     FROM candidates WHERE id = 'tch_check_deg'),
+  '15 · and clearing the list clears the pair rather than stranding it');
+
+SELECT check_refuses($$INSERT INTO candidate_degrees (candidate_id, level, field)
+                       VALUES ('tch_check_deg', 'masters', 'Education'),
+                              ('tch_check_deg', 'masters', 'Education')$$,
+  '15 · the same degree in the same field twice is refused');
+SELECT check_refuses($$INSERT INTO candidate_degrees (candidate_id, level, field)
+                       VALUES ('tch_check_deg', 'masters', '   ')$$,
+  '15 · a blank field of study is refused: it is null or it is a field');
+SELECT check_refuses($$INSERT INTO candidate_degrees (candidate_id, level)
+                       VALUES ('tch_nobody_at_all', 'masters')$$,
+  '15 · a degree with no candidate behind it is refused');
+
+-- Nobody in the bundle lost a degree to the backfill.
+SELECT check_assert((SELECT count(*) FROM candidates c
+                     WHERE c.highest_degree IS NOT NULL
+                       AND NOT EXISTS (SELECT 1 FROM candidate_degrees d
+                                       WHERE d.candidate_id = c.id)) = 0,
+  '15 · every candidate who stated a degree has it in the list');
+
+-- ===================================== 16 · bio, person, household (0024)
+
+-- The headline's five points moved to the bio, and every headline was copied
+-- into one, so the weights still sum to 100 and nobody moved band.
+SELECT check_assert((SELECT sum(weight) FROM candidate_completeness_breakdown(
+                       (SELECT c FROM candidates c WHERE id = 'tch_0001'))) = 100,
+  '16 · the weights still sum to 100 after the bio took the headline''s five');
+SELECT check_assert(EXISTS (SELECT 1 FROM candidate_completeness_breakdown(
+                              (SELECT c FROM candidates c WHERE id = 'tch_0001'))
+                            WHERE field = 'short_bio' AND present),
+  '16 · a candidate who wrote a headline has answered the bio question');
+SELECT check_assert(NOT EXISTS (SELECT 1 FROM candidate_completeness_breakdown(
+                                  (SELECT c FROM candidates c WHERE id = 'tch_0001'))
+                                WHERE field = 'headline'),
+  '16 · and the headline is no longer one of the questions');
+
+-- `dependents` is derived. Nothing may write it directly and have it stick.
+INSERT INTO candidates (id, first_name, last_name, timezone, children, partner_relocating)
+  VALUES ('tch_check_home', 'Two', 'Children', 'UTC', 2, true);
+SELECT check_assert((SELECT dependents = 3 FROM candidates WHERE id = 'tch_check_home'),
+  '16 · dependents is a partner plus the children, added up by the database');
+UPDATE candidates SET dependents = 99 WHERE id = 'tch_check_home';
+SELECT check_assert((SELECT dependents = 3 FROM candidates WHERE id = 'tch_check_home'),
+  '16 · ... and writing it directly does not stick');
+UPDATE candidates SET partner_relocating = false WHERE id = 'tch_check_home';
+SELECT check_assert((SELECT dependents = 2 FROM candidates WHERE id = 'tch_check_home'),
+  '16 · ... and the partner leaving takes one off it');
+
+SELECT check_refuses($$UPDATE candidates SET children = -1 WHERE id = 'tch_check_home'$$,
+  '16 · a negative number of children is refused');
+SELECT check_refuses($$UPDATE candidates SET date_of_birth = DATE '0202-05-01'
+                       WHERE id = 'tch_check_home'$$,
+  '16 · a mistyped century is refused');
+SELECT check_refuses($$UPDATE candidates SET gender = 'other' WHERE id = 'tch_check_home'$$,
+  '16 · a gender outside the enum is refused');
+
+-- Two protected characteristics, kept out of the view the school reads.
+SELECT check_assert(NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'posting_applications'
+      AND column_name IN ('date_of_birth', 'gender')),
+  '16 · age and gender are not in what a school sees of an applicant');
+
+-- ============== 17 · continents, contract dates, the certificate (0025)
+
+-- The vocabulary is closed now. This is the one that was costing data: the
+-- column held "Brazil" and "USA" beside "East Asia" because it was text.
+SELECT check_refuses($$UPDATE candidates SET regions_worked = '{Brazil}'
+                       WHERE id = 'tch_0001'$$,
+  '17 · a region that is not one of the six continents is refused');
+SELECT check_assert(continent_of('Middle East') = 'Asia'
+                AND continent_of('Latin America') = 'South America'
+                AND continent_of('nowhere') IS NULL,
+  '17 · continent_of maps the old vocabulary and admits what it cannot place');
+SELECT check_assert((SELECT count(*) FROM candidates c
+                     WHERE EXISTS (SELECT 1 FROM unnest(c.regions_worked) r
+                                   WHERE continent_of(r::text) IS NULL)) = 0,
+  '17 · every region the backfill produced is a continent it can round-trip');
+
+-- The contract dates only have to make sense in order.
+SELECT check_refuses($$UPDATE candidates
+                       SET current_school_started_on = DATE '2026-08-01',
+                           current_school_ends_on    = DATE '2025-06-30'
+                       WHERE id = 'tch_0001'$$,
+  '17 · a contract that ends before it starts is refused');
+
+-- The certificate is a question for a classroom candidate and nobody else,
+-- and the hundred has to add up for both of them.
+INSERT INTO candidates (id, first_name, last_name, timezone)
+  VALUES ('tch_check_cert', 'No', 'Certificate', 'UTC');
+INSERT INTO candidate_role_families (candidate_id, role_family)
+  VALUES ('tch_check_cert', 'teacher');
+SELECT check_assert((SELECT NOT present FROM candidate_completeness_breakdown('tch_check_cert')
+                     WHERE field = 'teaching_certificate'),
+  '17 · a classroom candidate without a certificate has not answered it');
+SELECT check_assert((SELECT sum(weight) FROM candidate_completeness_breakdown('tch_check_cert')) = 100,
+  '17 · ... and the weights still total 100 for them');
+
+UPDATE candidate_role_families SET role_family = 'support_staff'
+  WHERE candidate_id = 'tch_check_cert';
+SELECT check_assert((SELECT present FROM candidate_completeness_breakdown('tch_check_cert')
+                     WHERE field = 'teaching_certificate'),
+  '17 · somebody not seeking a classroom post is not asked for one');
+SELECT check_assert((SELECT sum(weight) FROM candidate_completeness_breakdown('tch_check_cert')) = 100,
+  '17 · ... and the hundred still adds up for them too');
+SELECT check_assert((SELECT profile_completeness FROM candidates WHERE id = 'tch_check_cert') =
+                    (SELECT sum(weight) FROM candidate_completeness_breakdown('tch_check_cert')
+                     WHERE present),
+  '17 · and changing the family moved the stored number, not just the view');

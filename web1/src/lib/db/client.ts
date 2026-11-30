@@ -30,6 +30,15 @@ import type { Camelize } from "./schema.ts";
  *
  * INT8 (20) is deliberately NOT parsed. bigserial ids exceed what a JS number
  * holds exactly, nothing does arithmetic on them, and a string id is harmless.
+ *
+ * ENUM ARRAYS have no fixed oid, so they are registered below rather than
+ * here. node-postgres parses `text[]` and knows nothing about `curriculum[]`,
+ * and an unknown type is handed over as the literal Postgres sent:
+ * `'{IB_DP,AP}'`, a string, where the generated type says `Curriculum[]`.
+ * Nothing threw — the profile form read `Array.isArray(...) ? ... : []`,
+ * rendered no curricula ticked, and the next save posted the empty list it
+ * was showing and wiped the row. A type that lies quietly costs more than one
+ * that is missing.
  */
 pg.types.setTypeParser(1082, (v: string) => v);
 pg.types.setTypeParser(1700, (v: string) => Number(v));
@@ -70,6 +79,51 @@ const globalForDb = globalThis as unknown as { __catPool?: pg.Pool };
 export const pool: pg.Pool = globalForDb.__catPool ?? makePool();
 if (process.env.NODE_ENV !== "production") globalForDb.__catPool = pool;
 
+/* ------------------------------------------------------- enum array types */
+
+/**
+ * Every enum in this schema has an array type whose oid is assigned when the
+ * migration runs, so it differs between databases and cannot be a constant.
+ * They are discovered once per process and given the parser Postgres already
+ * ships for `text[]` — array literal syntax is the same whatever the element
+ * type, and an enum label arrives as its text.
+ *
+ * Discovered rather than listed, so an enum added in a later migration is
+ * covered by the migration alone. It runs before the first query of the
+ * process and is awaited by every path below; the lookup itself returns only
+ * oids and names, which need no parser.
+ */
+/**
+ * pg-types names only the builtins it chose to name, and neither `_text`
+ * (1009) nor an enum's array oid is one of them — hence the cast, in one
+ * place, rather than at each call.
+ */
+type Oid = Parameters<typeof pg.types.setTypeParser>[0];
+const TEXT_ARRAY = 1009 as Oid;
+
+let enumArrayParsers: Promise<void> | null = null;
+
+function parseEnumArrays(): Promise<void> {
+  enumArrayParsers ??= pool
+    .query<{ oid: number }>(
+      `SELECT t.typarray::int AS oid
+       FROM   pg_type t
+       JOIN   pg_namespace n ON n.oid = t.typnamespace
+       WHERE  t.typtype = 'e' AND t.typarray <> 0 AND n.nspname = current_schema()`,
+    )
+    .then(({ rows }) => {
+      const parseTextArray = pg.types.getTypeParser(TEXT_ARRAY, "text");
+      for (const { oid } of rows) pg.types.setTypeParser(oid as Oid, parseTextArray);
+    })
+    .catch((err: unknown) => {
+      // A failed lookup must not poison the process: the next query retries,
+      // and the one that failed reports the real connection error.
+      enumArrayParsers = null;
+      throw err;
+    });
+  return enumArrayParsers;
+}
+
 /* --------------------------------------------------------------- querying */
 
 type Row = Record<string, unknown>;
@@ -103,6 +157,7 @@ export async function query<R extends Row>(
   params: readonly unknown[] = [],
 ): Promise<Camelize<R>[]> {
   assertConfigured();
+  await parseEnumArrays();
   const result = await pool.query<R>(text, params as unknown[]);
   return result.rows.map(camelize);
 }
@@ -134,6 +189,7 @@ export async function maybeOne<R extends Row>(
 /** A single scalar — `SELECT school_user_has($1, $2)` and friends. */
 export async function scalar<T>(text: string, params: readonly unknown[] = []): Promise<T> {
   assertConfigured();
+  await parseEnumArrays();
   const result = await pool.query(text, params as unknown[]);
   if (result.rows.length !== 1) {
     throw new Error(`expected exactly 1 row, got ${result.rows.length}`);
@@ -149,6 +205,7 @@ export async function scalar<T>(text: string, params: readonly unknown[] = []): 
  */
 export async function tx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   assertConfigured();
+  await parseEnumArrays();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

@@ -9,6 +9,7 @@ import type {
   ReferenceRelationship,
   ReferenceStatus,
   ReferencesWithWaitingRow,
+  HighestDegree,
   PracticeKind,
   PracticeOptionsRow,
   RoleFamily,
@@ -42,6 +43,80 @@ export async function candidateByIdentity(authUserId: string): Promise<Candidate
     `SELECT * FROM candidates WHERE auth_user_id = $1 AND deleted_at IS NULL`,
     [authUserId],
   );
+}
+
+/* ------------------------------------------------------ who moves with them */
+
+/**
+ * The candidate behind an address, for the partner link in the profile.
+ *
+ * Deliberately narrow: an id or nothing. The caller is one person saying who
+ * their partner is, so it has no business handing back a profile — and the
+ * answer it does give already tells them whether an address has an account
+ * here, which is a thing to weigh before using this anywhere else.
+ */
+export async function candidateIdByEmail(email: string): Promise<string | null> {
+  const row = await maybeOne<{ id: string }>(
+    `SELECT id FROM candidates
+     WHERE lower(email) = lower($1) AND deleted_at IS NULL`,
+    [email],
+  );
+  return row?.id ?? null;
+}
+
+/** The address a candidate's partner link points at, for the form to show. */
+export async function partnerEmailFor(candidateId: string): Promise<string | null> {
+  const row = await maybeOne<{ email: string | null }>(
+    `SELECT p.email FROM candidates c
+     JOIN candidates p ON p.id = c.partner_candidate_id
+     WHERE c.id = $1`,
+    [candidateId],
+  );
+  return row?.email ?? null;
+}
+
+/* ------------------------------------------------------- what they hold */
+
+/** One line of the list in 0023. `field` is null until they say what it was in. */
+export type CandidateDegree = { level: HighestDegree; field: string | null };
+
+/**
+ * Highest first, which is the enum's own order — see 0023. The pair on
+ * `candidates` is the first row of this, kept there by a trigger, so a caller
+ * that only wants the top one should keep reading the column.
+ */
+export async function degreesFor(candidateId: string): Promise<CandidateDegree[]> {
+  const rows = await query<{ level: HighestDegree; field: string | null }>(
+    `SELECT level, field FROM candidate_degrees
+     WHERE candidate_id = $1 ORDER BY level DESC, created_at, id`,
+    [candidateId],
+  );
+  return rows.map((r) => ({ level: r.level, field: r.field }));
+}
+
+/**
+ * The form sends the whole list and this replaces it, the same shape as
+ * setRoleFamilies and for the same reason: a patch of a list cannot express
+ * a removal. One transaction, because the delete and the insert each move
+ * `highest_degree` through the trigger and a half-applied change would leave
+ * the pair — and so `profile_completeness` — reading a degree that is gone.
+ *
+ * Rows go in in the order given so that two degrees at the same level keep
+ * the order the person put them in; `created_at` and `id` break the tie.
+ */
+export async function setDegrees(
+  candidateId: string,
+  degrees: readonly CandidateDegree[],
+): Promise<void> {
+  await tx(async (c) => {
+    await c.query(`DELETE FROM candidate_degrees WHERE candidate_id = $1`, [candidateId]);
+    for (const d of degrees) {
+      await c.query(
+        `INSERT INTO candidate_degrees (candidate_id, level, field) VALUES ($1, $2, $3)`,
+        [candidateId, d.level, d.field],
+      );
+    }
+  });
 }
 
 /* --------------------------------------------------------- what they want */
@@ -89,15 +164,25 @@ export async function setRoleFamilies(
  * is the same: it is not in this array, so it never reaches the SQL.
  */
 const EDITABLE = [
+  // `headline` is no longer asked for — 0024 replaced the question with
+  // `short_bio` — but the column is still written by nothing and read by the
+  // pipeline, so it stays editable rather than becoming unreachable.
   "first_name", "last_name", "headline", "avatar_url", "intro_video_url", "linkedin_url",
-  "current_school", "current_city", "current_country", "timezone",
+  "current_school", "current_school_started_on", "current_school_ends_on",
+  "current_city", "current_country", "timezone",
+  "holds_teaching_certificate",
   "nationality", "nationalities", "languages",
+  "short_bio", "date_of_birth", "gender", "personal_website_url",
   "subjects", "specialisms", "grade_levels", "curriculum_experience",
   "regions_worked", "preferred_regions",
-  "highest_degree", "degree_field",
+  // highest_degree and degree_field are NOT here: 0023 derives both from
+  // candidate_degrees, and a direct write would be overwritten by the next
+  // change to the list without ever saying so. Go through setDegrees.
   "years_experience", "years_in_subject", "leadership_years",
   "first_time_international", "coaching_capable", "coaching_activities",
-  "dependents", "partner_candidate_id", "available_from",
+  // `dependents` is NOT here: 0024 derives it from the two below, and a
+  // direct write would be overwritten by the trigger on the way in.
+  "partner_relocating", "children", "partner_candidate_id", "available_from",
   "salary_expectation_min_usd", "salary_expectation_max_usd",
   "profile_visibility", "email",
 ] as const;
