@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Avatar } from "./Avatar";
 import type { CandidateDoc, CandidateRef } from "@/lib/dashboard-data";
 import {
   CURRICULA,
@@ -17,8 +16,11 @@ import {
  * The profile a candidate fills in, rendered from `PROFILE_SECTIONS` and
  * saved by the action the page hands in.
  *
- * Three things it deliberately does not do:
+ * Four things it deliberately does not do:
  *
+ *   * It does not hold the photograph. That slot is the identity square in
+ *     the page header; a second one here was the same empty placeholder
+ *     twice over on an account that has no photo yet.
  *   * It does not compute the headline completeness. That number comes from
  *     `candidate_completeness_breakdown` and is the same arithmetic the
  *     ranking uses, so the screen cannot promise what the matching denies.
@@ -42,9 +44,6 @@ export function ProfileForm({
   profile,
   documents,
   references,
-  completeness,
-  hasPhoto,
-  name,
   roleFamilies,
   subjectOptions,
   specialismOptions,
@@ -53,9 +52,6 @@ export function ProfileForm({
   profile: Record<string, unknown>;
   documents: CandidateDoc[];
   references: CandidateRef[];
-  completeness: number;
-  hasPhoto: boolean;
-  name: string;
   roleFamilies: string[];
   subjectOptions: PracticeOption[];
   specialismOptions: PracticeOption[];
@@ -79,30 +75,10 @@ export function ProfileForm({
       ? state.problems.find((p) => p.field === name)?.message
       : undefined;
 
-  const shown = state?.status === "saved" ? state.completeness : completeness;
   const readOnly = !save;
 
   return (
     <form action={action}>
-      <section className="dash-section pf-photo-row">
-        <Avatar name={name} size={96} missing={!hasPhoto} />
-        <div>
-          <h2>Photograph</h2>
-          {hasPhoto ? (
-            <p>Schools see this beside your name on every shortlist.</p>
-          ) : (
-            <p>
-              At {shown}% complete, a photograph is worth four points — schools
-              see a blank square beside your name on every shortlist they open.
-            </p>
-          )}
-          <button type="button" className="btn btn-accent" disabled>
-            Upload a photo
-          </button>
-          <span className="readout pf-soon">Uploads are not built yet</span>
-        </div>
-      </section>
-
       {/* Decision 3's question lives at the top of the profile because it
           changes what the rest of it means: a counsellor and a DP Chemistry
           teacher are read from different fields. */}
@@ -148,7 +124,11 @@ export function ProfileForm({
         const isOpen = open === s.id;
         const bad = s.fields.some((f) => problem(f.name));
         return (
-          <section key={s.id} className="dash-section pf-section">
+          <section
+            key={s.id}
+            className="dash-section pf-section"
+            data-open={isOpen || undefined}
+          >
             <button
               type="button"
               className="pf-head"

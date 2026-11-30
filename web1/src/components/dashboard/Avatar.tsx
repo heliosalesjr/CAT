@@ -7,10 +7,14 @@
  * the contour motif the brand already uses, square like everything else.
  *
  * Swap for <Image src={teacher.avatarUrl} /> the day the field is populated.
+ *
+ * `flag` turns off the "No photo" strip for the one place that already says
+ * so in words — the profile header, where a control to add one sits directly
+ * underneath. The dashed outline still marks the slot as empty.
  */
 export function Avatar({
-  name, size = 72, missing = false,
-}: { name: string; size?: number; missing?: boolean }) {
+  name, size = 72, missing = false, flag = true,
+}: { name: string; size?: number; missing?: boolean; flag?: boolean }) {
   /* An empty name means there is nobody to initial yet — a first-run account
      should not be stamped with the initials of a placeholder. */
   const initials = name.trim()
@@ -36,7 +40,7 @@ export function Avatar({
           {initials}
         </text>
       </svg>
-      {missing && <span className="avatar-flag readout">No photo</span>}
+      {missing && flag && <span className="avatar-flag readout">No photo</span>}
     </span>
   );
 }

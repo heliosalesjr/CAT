@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Contours } from "@/components/Contours";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { ProfileForm } from "@/components/dashboard/ProfileForm";
 import {
@@ -71,9 +72,6 @@ export default async function ProfilePage({
           profile={candidate as unknown as Record<string, unknown>}
           documents={documents}
           references={references}
-          completeness={candidate.profileCompleteness}
-          hasPhoto={Boolean(candidate.avatarUrl)}
-          name={name}
           roleFamilies={families}
           save={saveProfile}
           {...options}
@@ -99,9 +97,6 @@ export default async function ProfilePage({
         profile={getCandidateRecord(candidateId)}
         documents={getCandidateDocuments(candidateId)}
         references={getCandidateReferences(candidateId)}
-        completeness={summary.profileCompleteness}
-        hasPhoto={Boolean(t.avatarUrl)}
-        name={`${t.firstName} ${t.lastName}`}
         roleFamilies={[]}
         {...options}
       />
@@ -109,6 +104,23 @@ export default async function ProfilePage({
   );
 }
 
+/** Below this a candidate is not ranked at all, only listed separately. */
+const THRESHOLD = 70;
+
+/**
+ * Identity, the photograph and how far the profile has got.
+ *
+ * The photo used to be stated twice — once here as the identity square, once
+ * again as a section of the form — and on a new account both were the same
+ * empty placeholder, stacked. One slot, with the control and the reason for
+ * filling it beside it, says everything the two said.
+ *
+ * The band is where this screen takes its colour. The dashboard that sends
+ * people here opens on a readiness ring; the screen they arrive at had the
+ * same number set as a grey caption, which made the one thing worth acting on
+ * the quietest thing on the page. Same measure, same palette, and the terrain
+ * behind it is the sheet every other surface in the product is cropped from.
+ */
 function Header({
   name,
   hasPhoto,
@@ -120,22 +132,62 @@ function Header({
   completeness: number;
   backHref: string;
 }) {
+  const ranked = completeness >= THRESHOLD;
+
   return (
-    <header className="dash-top">
-      <div className="tc-ident">
-        <Avatar name={name} missing={!hasPhoto} />
+    <header className="dash-top pf-top">
+      {/* One crop of the shared terrain, still. The drifting version belongs
+          to the empty state, where ambient motion is the whole point; here
+          there is content to read and it would only compete. */}
+      <div className="pf-terrain" aria-hidden="true">
+        <Contours viewBox="0 30 1200 740" strokeWidth={1} />
+      </div>
+
+      <div className="tc-ident pf-ident">
+        <Avatar name={name} size={84} missing={!hasPhoto} flag={false} />
         <div className="dash-ident">
           <Link href={backHref} className="readout pf-back">
             &larr; Back to your applications
           </Link>
           <h1>Your profile</h1>
-          <span className="readout">
-            {completeness}% complete ·{" "}
-            {completeness >= 70
-              ? "above the ranking threshold"
-              : "below the threshold schools' ranking needs"}
+          <p className="pf-portrait-note">
+            <span className={`chip ${hasPhoto ? "chip-positive" : "chip-caution"}`}>
+              {hasPhoto ? "Photo on file" : "+4 points"}
+            </span>
+            {hasPhoto
+              ? "Schools see this photograph beside your name on every shortlist they open."
+              : "Without a photograph, schools see a blank square beside your name on every shortlist they open."}
+          </p>
+          <span className="pf-portrait-act">
+            <button type="button" className="btn btn-quiet" disabled>
+              {hasPhoto ? "Replace photo" : "Add a photo"}
+            </button>
+            <span className="readout">Uploads are not built yet</span>
           </span>
         </div>
+      </div>
+
+      <div className="pf-ready" data-ranked={ranked || undefined}>
+        <span className="pf-ready-fig">
+          <span className="fig">{completeness}</span>
+          <span className="readout">% complete</span>
+        </span>
+        {/* The fill is scaled, not widened, so a save moves it without
+            relaying out the band — the same device the section bars use. */}
+        {/* The figure and the sentence already say it; the bar is the same
+            fact drawn, so a screen reader hears it once. */}
+        <span className="bar pf-ready-track" aria-hidden="true">
+          <span
+            className="pf-ready-fill"
+            style={{ transform: `scaleX(${Math.min(completeness, 100) / 100})` }}
+          />
+          <span className="pf-ready-mark" style={{ left: `${THRESHOLD}%` }} />
+        </span>
+        <span className="pf-ready-say">
+          {ranked
+            ? `Above the ${THRESHOLD}% a school's ranking needs`
+            : `Schools rank from ${THRESHOLD}%. Below it you are listed apart, not scored low.`}
+        </span>
       </div>
     </header>
   );

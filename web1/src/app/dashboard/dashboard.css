@@ -150,6 +150,9 @@
                color: var(--ink); }
 .btn-quiet:hover { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .btn:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn-quiet:disabled:hover { background: transparent; color: var(--ink);
+                            border-color: var(--border-control); }
 
 /* Every pressable element answers the press. Nothing on this page had an
    :active state, so the interface gave no sign it had heard the click. */
@@ -509,11 +512,56 @@
 /* ---- profile form --------------------------------------------------- */
 
 .pf-back { text-decoration: none; }
-.pf-photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
-.pf-photo-row > div { display: flex; flex-direction: column; gap: 8px;
-                      align-items: flex-start; max-width: 42em; }
-.pf-photo-row p { margin: 0; font-size: 14px; color: var(--ink-muted); }
-.pf-photo-row strong { color: var(--ink); }
+
+/* The header band.
+
+   This screen is a column of questions, and a column of questions on white
+   with hairlines between it is where a survey sheet turns into a tax form.
+   The band is the one place colour is spent: a change of ground, a crop of
+   the terrain under it, and the completeness measure carried in the same
+   green the dashboard's readiness ring uses. Everything below stays quiet,
+   because every one of those rows is something to read and answer. */
+.pf-top { position: relative; isolation: isolate; overflow: hidden;
+          align-items: flex-start; gap: 24px 40px;
+          margin-top: 24px; padding: 26px 28px 24px;
+          background: var(--surface-raised); border: 1px solid var(--rule); }
+.pf-terrain { position: absolute; inset: -34% -4%; z-index: -1; opacity: .45; }
+.pf-terrain .contours { width: 100%; height: 100%; }
+
+/* One photograph per page. The identity square in the header carries the
+   slot, the reason for filling it and the control, so the form below opens
+   straight into questions instead of repeating an empty frame. */
+.pf-ident { align-items: flex-start; flex: 1 1 24em; }
+.pf-portrait-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+                    margin: 8px 0 0; max-width: 40em;
+                    font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.pf-portrait-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+                   margin-top: 10px; }
+.pf-portrait-act .btn { background: var(--surface); }
+
+/* Rule 6 as a picture: 70% is not a nicer score, it is the line between being
+   ranked and being set aside, so the bar is yellow until it is crossed and
+   green after. Yellow is a fill here and nowhere else on the screen — as a
+   line or a letter on this ground it would be invisible (1.5:1). */
+.pf-ready { display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+            flex: 0 1 19rem; min-width: 15rem; }
+.pf-ready-fig { display: flex; align-items: baseline; gap: 7px; }
+.pf-ready-fig .fig { font-size: 38px; }
+.pf-ready[data-ranked] .fig { color: var(--positive-ink); }
+.pf-ready-track { position: relative; height: 10px; background: var(--surface-sunken);
+                  border: 1px solid var(--rule); }
+.pf-ready-fill { width: 100%; background: var(--caution); transform-origin: left center;
+                 transition: transform 300ms var(--ease-out), background-color 200ms ease; }
+.pf-ready[data-ranked] .pf-ready-fill { background: var(--positive); }
+/* The threshold, drawn on the bar rather than explained beside it. It stands
+   proud of the track at both ends so it survives being crossed. */
+.pf-ready-mark { position: absolute; top: -4px; height: 18px; width: 2px;
+                 margin-left: -1px; background: var(--ink); }
+.pf-ready-say { font-size: 12.5px; line-height: 1.45; color: var(--ink-muted); }
+
+/* A long form needs to say where you are. The open section's heading takes
+   the accent; green is the one colour in this system that may be type. */
+.pf-section[data-open] > .pf-head h2 { color: var(--accent-ink); }
 
 .pf-section { padding-block: 0; border-top: 1px solid var(--rule); }
 .pf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -714,9 +762,12 @@
 .pf-clip {
   overflow: hidden;
   min-height: 0;
-  opacity: 0;
   transition: opacity 160ms ease;
 }
+/* Only a collapsible body fades its contents. The role-family question uses a
+   clip without one — it is always open — and the unscoped rule left it at
+   opacity 0, so the checkboxes rendered into a blank gap. */
+.pf-body > .pf-clip { opacity: 0; }
 .pf-body[data-open] > .pf-clip { opacity: 1; transition-delay: 90ms; }
 
 /* The red edge on an unanswered field should leave as soon as it is answered,
@@ -1285,7 +1336,6 @@
    ------------------------------------------------------------------------ */
 
 .pf-head-static { cursor: default; }
-.pf-soon { margin-left: 10px; }
 
 /* A list chosen from a fixed vocabulary. */
 .pf-choices { display: flex; flex-direction: column; gap: 8px; }
