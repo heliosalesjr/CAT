@@ -8,6 +8,23 @@
   padding-block: clamp(32px, 7vh, 72px) 64px;
 }
 
+/* The way out, on every signup screen. Signup drops the site Nav, so the
+   wordmark has to carry the link home that the Nav usually does. */
+.su-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 26px;
+}
+
+.su-back {
+  color: var(--color-navy-2);
+  text-decoration: none;
+}
+.su-back:hover { color: var(--color-navy); }
+
 .su-card {
   background: var(--color-paper);
   border: 1px solid var(--color-rule);
