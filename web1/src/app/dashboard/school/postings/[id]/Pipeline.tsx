@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { moveStageAction, type MoveState } from "./actions";
+import { stageLabel } from "@/lib/vocabulary";
 
 type Row = {
   applicationId: string;
@@ -25,11 +26,6 @@ const NEXT: Record<string, string | null> = {
   hired: null,
   rejected: null,
   withdrawn: null,
-};
-
-const STAGE_LABEL: Record<string, string> = {
-  applied: "Applied", screening: "Screening", interview: "Interview",
-  offer: "Offer", hired: "Hired", rejected: "Ended", withdrawn: "Withdrawn",
 };
 
 /**
@@ -137,7 +133,7 @@ function Group({
               <span className="cand-who">
                 {r.candidateName}
                 <span className={`chip chip-${closed ? "neutral" : "outline"}`}>
-                  {STAGE_LABEL[r.stage] ?? r.stage}
+                  {stageLabel(r.stage)}
                 </span>
                 {r.schoolOwesResponse && (
                   <span className="chip chip-caution">owes an answer</span>
@@ -180,7 +176,7 @@ function Group({
                     <input type="hidden" name="who" value={r.candidateName} />
                     <input type="hidden" name="to" value={next} />
                     <button className="btn btn-accent" type="submit" disabled={pending}>
-                      Move to {STAGE_LABEL[next]?.toLowerCase() ?? next}
+                      Move to {stageLabel(next).toLowerCase()}
                     </button>
                   </form>
                 )}

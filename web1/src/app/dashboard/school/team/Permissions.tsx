@@ -3,18 +3,7 @@
 import { useActionState } from "react";
 import { setGrantsAction, type RoleResult } from "./actions";
 import type { Permission } from "@/lib/db/schema";
-
-/** The words the product uses for each permission, in the person's terms. */
-export const PERMISSION_WORD: Record<string, string> = {
-  view_salary: "See salary on a posting",
-  post_jobs: "Open a role",
-  manage_users: "Administer the team",
-  view_documents: "Read candidate documents",
-  move_stage: "Move an application along",
-  send_feedback: "Send feedback to a candidate",
-  manage_billing: "Handle billing",
-  edit_ranking_criteria: "Set the ranking criteria",
-};
+import { PERMISSION_WORD } from "@/lib/vocabulary";
 
 /**
  * One person's permissions, in the three states they can actually be in.

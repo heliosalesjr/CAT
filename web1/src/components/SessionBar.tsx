@@ -2,6 +2,7 @@ import Link from "next/link";
 import { actorForIdentity } from "@/lib/db/actors";
 import { maybeOne } from "@/lib/db/client";
 import { currentIdentity } from "@/lib/session";
+import { ROLE_TITLE } from "@/lib/vocabulary";
 import { signOutAction } from "./session-actions";
 
 /**
@@ -37,7 +38,7 @@ export async function SessionBar() {
       : actor.type === "platform_user"
         ? "Platform staff"
         : where
-          ? `${ROLE_WORD[where.role] ?? where.role} · ${where.name}`
+          ? `${ROLE_TITLE[where.role as keyof typeof ROLE_TITLE] ?? where.role} · ${where.name}`
           : "School";
 
   const home = !actor
@@ -63,9 +64,3 @@ export async function SessionBar() {
     </div>
   );
 }
-
-const ROLE_WORD: Record<string, string> = {
-  hr: "HR",
-  principal: "Principal",
-  coordinator: "Coordinator",
-};

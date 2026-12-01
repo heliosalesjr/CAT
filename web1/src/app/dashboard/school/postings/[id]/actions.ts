@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { moveApplicationStage } from "@/lib/db/applications";
 import { setPostingCampus } from "@/lib/db/postings";
+import { said } from "@/lib/db/said";
 import type { ApplicationStage } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
 
@@ -68,8 +69,7 @@ export async function moveCampusAction(
   try {
     await setPostingCampus(actor.id, postingId, campusId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "That did not work.";
-    return { error: message.replace(/^[a-z_]+\([^)]*\):\s*/, "") };
+    return { error: said(err) };
   }
 
   revalidatePath(`/dashboard/school/postings/${postingId}`);

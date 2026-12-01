@@ -8,23 +8,10 @@ import {
   updateSchool,
   type SchoolPatch,
 } from "@/lib/db/school-profile";
-import { currentActor } from "@/lib/session";
+import { said } from "@/lib/db/said";
+import { asSchoolUser } from "@/lib/session";
 
 export type SchoolResult = { ok: string } | { error: string } | null;
-
-async function asSchoolUser(): Promise<{ id: string; schoolId: string } | { error: string }> {
-  const actor = await currentActor();
-  if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") {
-    return { error: "Only somebody at the school can change its page." };
-  }
-  return { id: actor.id, schoolId: actor.schoolId };
-}
-
-function said(err: unknown): string {
-  const message = err instanceof Error ? err.message : "That did not work.";
-  return message.replace(/^[a-z_]+\([^)]*\):\s*/, "");
-}
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 

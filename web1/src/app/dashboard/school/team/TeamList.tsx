@@ -9,15 +9,10 @@ import {
   type InviteResult,
   type RoleResult,
 } from "./actions";
-import { PERMISSION_WORD, Permissions } from "./Permissions";
+import { Permissions } from "./Permissions";
+import { PERMISSION_WORD, ROLE_TITLE } from "@/lib/vocabulary";
 import type { OpenInvite, Person } from "@/lib/db/people";
 import type { Permission } from "@/lib/db/schema";
-
-const ROLE_LABEL: Record<string, string> = {
-  hr: "HR",
-  principal: "Principal",
-  coordinator: "Coordinator",
-};
 
 /**
  * What somebody holds, from the permissions the database resolved for them
@@ -149,7 +144,7 @@ export function TeamList({
                     defaultValue={role}
                     disabled={rolePending}
                   >
-                    {Object.entries(ROLE_LABEL).map(([value, label]) => (
+                    {Object.entries(ROLE_TITLE).map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
@@ -267,7 +262,7 @@ export function TeamList({
             The role they arrive with
           </label>
           <select id="invite-role" name="role" defaultValue="coordinator">
-            {Object.entries(ROLE_LABEL).map(([value, label]) => (
+            {Object.entries(ROLE_TITLE).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -287,7 +282,7 @@ export function TeamList({
                   <span className="tm-who">
                     <strong>{String(i.email)}</strong>
                     <span className="readout">
-                      {ROLE_LABEL[String(i.role)]} · invited by {String(i.invitedBy)}
+                      {ROLE_TITLE[String(i.role) as keyof typeof ROLE_TITLE]} · invited by {String(i.invitedBy)}
                       {i.expired ? " · expired" : ""}
                     </span>
                   </span>

@@ -1,10 +1,8 @@
 import { OfferPanel } from "./OfferPanel";
 import type { OfferContext, CandidateApplication } from "@/lib/dashboard-data";
+import { stageLabel } from "@/lib/vocabulary";
 
 const STAGES = ["applied", "screening", "interview", "offer"] as const;
-const LABEL: Record<string, string> = {
-  applied: "Applied", screening: "Screening", interview: "Interview", offer: "Offer",
-};
 
 /**
  * Zone 2. The heart of the page: one card per application, with the funnel
@@ -64,13 +62,13 @@ export function MyApplications({
                   {a.rejectionReason && <span>{a.rejectionReason}</span>}
                 </p>
               ) : (
-                <ol className="app-funnel" aria-label={`Stage: ${LABEL[a.stage]}`}>
+                <ol className="app-funnel" aria-label={`Stage: ${stageLabel(a.stage)}`}>
                   {STAGES.map((s, i) => (
                     <li key={s} data-state={
                       i < a.stageIndex ? "done" : i === a.stageIndex ? "here" : "ahead"
                     }>
                       <span className="app-funnel-mark" />
-                      <span className="readout">{LABEL[s]}</span>
+                      <span className="readout">{stageLabel(s)}</span>
                     </li>
                   ))}
                 </ol>

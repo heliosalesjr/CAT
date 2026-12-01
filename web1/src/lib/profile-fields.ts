@@ -386,7 +386,6 @@ const CURRICULUM_VALUES = new Set(CURRICULA.map((c) => c.value as string));
 const GRADE_VALUES = new Set(GRADE_LEVELS.map((g) => g.value as string));
 const CONTINENT_VALUES = new Set(CONTINENTS.map((c) => c.value as string));
 const DEGREE_VALUES = new Set(DEGREES.map((d) => d.value as string));
-const GENDER_VALUES = new Set(GENDERS.map((g) => g.value as string));
 const FAMILY_VALUES = new Set<string>(["teacher", "administrator", "support_staff"]);
 
 /**

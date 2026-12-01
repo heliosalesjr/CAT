@@ -39,3 +39,37 @@ export async function requireActor(): Promise<Actor> {
   if (!actor) throw new Error("not signed in, or signup is not finished");
   return actor;
 }
+
+/* ------------------------------------------------- the guards actions use */
+
+/**
+ * Who is asking, or a sentence saying why they may not.
+ *
+ * Every server action begins with the same three lines: resolve the actor,
+ * refuse if nobody is signed in, refuse if they are the wrong kind. They
+ * were written out in four files and had already drifted into four
+ * wordings of the same refusal.
+ *
+ * These decide NOTHING about permissions. `manage_users`, `post_jobs`,
+ * `edit_school` and the rest are the database's to answer — the SQL
+ * functions check them and they are the ones that cannot be gone around.
+ * This only answers "is this the right kind of person to be asking", which
+ * is the question a page can answer without a round trip.
+ */
+export type Refused = { error: string };
+
+export async function asSchoolUser(): Promise<{ id: string; schoolId: string } | Refused> {
+  const actor = await currentActor();
+  if (!actor) return { error: "You are signed out. Sign in and try again." };
+  if (actor.type !== "school_user") {
+    return { error: "Only somebody at the school can do this." };
+  }
+  return { id: actor.id, schoolId: actor.schoolId };
+}
+
+export async function asStaff(): Promise<{ id: string } | Refused> {
+  const actor = await currentActor();
+  if (!actor) return { error: "You are signed out. Sign in and try again." };
+  if (actor.type !== "platform_user") return { error: "Only platform staff can do this." };
+  return { id: actor.id };
+}

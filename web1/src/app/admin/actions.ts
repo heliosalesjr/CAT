@@ -11,7 +11,12 @@ import {
   verifySchool,
 } from "@/lib/db/platform";
 import type { SchoolUserRole } from "@/lib/db/schema";
-import { currentActor, currentIdentity } from "@/lib/session";
+// `asStaff` refuses anybody who is not active platform staff. That check is
+// also inside each SQL function, and the duplication is deliberate: this one
+// produces a sentence for a person, and the one in the database is the one
+// that cannot be gone around.
+import { asStaff, currentActor, currentIdentity } from "@/lib/session";
+import { said } from "@/lib/db/said";
 
 /**
  * Claims a staff seat for the address already signed in.
@@ -49,26 +54,8 @@ export async function claimSeat(): Promise<{ error: string } | null> {
 
 export type ActionResult = { ok: string } | { error: string } | null;
 
-/**
- * Every action here resolves the actor first and refuses anything that is not
- * active platform staff. That check is also inside each SQL function, and the
- * duplication is deliberate: this one produces a sentence for a person, and
- * the one in the database is the one that cannot be gone around.
- */
-async function asStaff(): Promise<{ id: string } | { error: string }> {
-  const actor = await currentActor();
-  if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "platform_user") {
-    return { error: "Only platform staff can do this." };
-  }
-  return { id: actor.id };
-}
-
 function failed(err: unknown): ActionResult {
-  const message = err instanceof Error ? err.message : "That did not work.";
-  // The SQL functions raise messages written to be read — "school X is already
-  // verified", "no unproved domain Y claimed by school Z".
-  return { error: message.replace(/^[a-z_]+\([^)]*\):\s*/, "") };
+  return { error: said(err) };
 }
 
 export async function verifySchoolAction(

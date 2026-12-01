@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { currentIdentity } from "@/lib/session";
+import { said } from "@/lib/db/said";
 import { safeNext } from "@/lib/next-path";
 import { searchSchools } from "@/lib/db/schools";
 import {
@@ -37,8 +38,7 @@ function asProblems(err: unknown): FormState {
   // Database-level refusals land here: a duplicate email, an identity that
   // already acts for a school, a subject outside the catalog. The message is
   // written to be read by a person, so it is shown rather than swallowed.
-  const message = err instanceof Error ? err.message : "Something went wrong.";
-  return { error: message.replace(/^[a-z_]+\([^)]*\):\s*/, "") };
+  return { error: said(err) };
 }
 
 /* --------------------------------------------------- step one: the email */

@@ -86,7 +86,7 @@ function preflight() {
 
   // Referential integrity, since the FKs would otherwise report one row at a time.
   const ids = (k) => new Set(data[k].map((r) => r.id));
-  const [T, S, J, U, P] = [ids('teachers'), ids('schools'), ids('jobPostings'), ids('schoolUsers'), ids('plans')];
+  const [T, S, J, P] = [ids('teachers'), ids('schools'), ids('jobPostings'), ids('plans')];
   for (const a of data.applications) {
     if (!T.has(a.teacherId)) note(`${a.id}: unknown candidate ${a.teacherId}`);
     if (!J.has(a.jobPostingId)) note(`${a.id}: unknown posting ${a.jobPostingId}`);

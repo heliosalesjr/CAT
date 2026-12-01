@@ -10,6 +10,7 @@ import {
   type ActionResult,
 } from "./actions";
 import type { Person } from "@/lib/db/people";
+import { ROLE_TITLE } from "@/lib/vocabulary";
 
 /**
  * The three queues, and the judgement each one asks for.
@@ -293,11 +294,7 @@ function Fact({
 
 /* ------------------------------------------------- everybody, and their role */
 
-const ROLE_LABEL: Record<string, string> = {
-  hr: "HR",
-  principal: "Principal",
-  coordinator: "Coordinator",
-};
+
 
 /**
  * Not a queue: nothing here is waiting on a decision. It is the list staff
@@ -357,7 +354,7 @@ export function PeopleBySchool({ people }: { people: Person[] }) {
                       defaultValue={String(p.role ?? "coordinator")}
                       disabled={pending}
                     >
-                      {Object.entries(ROLE_LABEL).map(([value, label]) => (
+                      {Object.entries(ROLE_TITLE).map(([value, label]) => (
                         <option key={value} value={value}>
                           {label}
                         </option>

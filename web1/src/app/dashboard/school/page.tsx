@@ -23,6 +23,7 @@ import { one } from "@/lib/db/client";
 import { postingsWithPipeline, type PostingWithPipeline } from "@/lib/db/postings";
 import type { Camelize, SchoolUsersRow, SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
+import { ROLE_TITLE, STAGE_LABEL, stageLabel } from "@/lib/vocabulary";
 import { signInPath } from "@/lib/next-path";
 
 export const metadata = { title: "School dashboard — Class Act Talent" };
@@ -202,7 +203,7 @@ function Chrome({
         </span>
         <h1>Hello, {firstName}</h1>
         <span className="readout">
-          {me.title ?? ROLE_WORD[me.role] ?? me.role}
+          {me.title ?? ROLE_TITLE[me.role] ?? me.role}
           {" · "}
           <span className={`chip chip-${verified ? "positive" : "neutral"}`}>
             {verified ? "school verified" : "school awaiting verification"}
@@ -230,11 +231,7 @@ function Chrome({
   );
 }
 
-const ROLE_WORD: Record<string, string> = {
-  hr: "HR",
-  principal: "Principal",
-  coordinator: "Coordinator",
-};
+
 
 const STATUS_WORD: Record<string, string> = {
   posted: "Live",
@@ -321,10 +318,6 @@ function NextStep({
    the bar rather than drawn in it. */
 const ACTIVE = ["applied", "screening", "interview", "offer"] as const;
 
-const STAGE_LABEL: Record<string, string> = {
-  applied: "Applied", screening: "Screening", interview: "Interview", offer: "Offer",
-};
-
 const total = (p: PostingWithPipeline) =>
   p.applied + p.screening + p.interview + p.offer + p.hired + p.closed;
 
@@ -388,8 +381,16 @@ function StageLegend() {
   );
 }
 
+/**
+ * One row of the queue.
+ *
+ * The day count comes from the query, not from a clock read here: a
+ * component that calls `Date.now()` while rendering is not a function of its
+ * props, every row read a slightly different instant, and the database is
+ * already ordering these rows by the same figure.
+ */
 function Owed({ a }: { a: OwedApplication }) {
-  const days = Math.floor((Date.now() - new Date(a.appliedAt).getTime()) / 86_400_000);
+  const days = a.daysWaiting;
   // The same two thresholds the sample dashboard uses, so the real one does
   // not read differently from the one shown in a sales conversation.
   const severity = days >= 30 ? "critical" : days >= 14 ? "caution" : "neutral";
@@ -403,7 +404,7 @@ function Owed({ a }: { a: OwedApplication }) {
       <span className="queue-body">
         <span className="queue-who">{a.candidateName}</span>
         <span className="queue-what">
-          {STAGE_LABEL[a.stage] ?? a.stage} · {a.postingTitle}
+          {stageLabel(a.stage)} · {a.postingTitle}
         </span>
         <span className="queue-context readout">
           {a.headline ??

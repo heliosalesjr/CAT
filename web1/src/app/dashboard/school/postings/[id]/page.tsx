@@ -9,6 +9,7 @@ import { postingById } from "@/lib/db/postings";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { Pipeline } from "./Pipeline";
+import { STAGE_LABEL } from "@/lib/vocabulary";
 
 export const metadata: Metadata = { title: "Pipeline — Class Act Talent" };
 export const dynamic = "force-dynamic";
@@ -104,7 +105,7 @@ export default async function PostingPage({
             <div>
               <span className="label">Furthest stage</span>
               <span className="fig" style={{ fontSize: 28 }}>
-                {furthest ? STAGE_WORD[furthest] : "—"}
+                {furthest ? STAGE_LABEL[furthest] : "—"}
               </span>
               <p className="strip-sub">{reach(rows, furthest)}</p>
             </div>
@@ -125,11 +126,6 @@ export default async function PostingPage({
     </main>
   );
 }
-
-const STAGE_WORD: Record<string, string> = {
-  applied: "Applied", screening: "Screening", interview: "Interview",
-  offer: "Offer", hired: "Hired",
-};
 
 /** How many people are at the furthest point anybody has reached. */
 function reach(rows: PostingApplication[], furthest: string | null): string {

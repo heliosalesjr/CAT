@@ -68,7 +68,6 @@ for (const r of enumRows) {
 }
 
 const pascal = (s) => s.replace(/(^|_)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
-const camel = (s) => s.replace(/_([a-z0-9])/g, (_, ch) => ch.toUpperCase());
 
 /**
  * One place where a Postgres type becomes a TypeScript one. Three of these

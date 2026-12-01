@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFlip } from "@/lib/use-flip";
 import type { Shortlist } from "@/lib/dashboard-data";
 
@@ -37,8 +37,17 @@ export function ShortlistDetail({
     setPage(next);
   };
 
-  // A new posting is a new list; staying on page 4 of the old one is wrong.
-  useEffect(() => { setPage(0); setDir("fwd"); }, [data.posting.id]);
+  /* A new posting is a new list; staying on page 4 of the old one is wrong.
+     Adjusted during render rather than in an effect: an effect runs AFTER
+     the browser has painted page 4 of the new list, so the reset arrives as
+     a visible second render. React re-runs this component before anything
+     is shown, which is why its own guidance puts a prop-driven reset here. */
+  const [shownPosting, setShownPosting] = useState(data.posting.id);
+  if (shownPosting !== data.posting.id) {
+    setShownPosting(data.posting.id);
+    setPage(0);
+    setDir("fwd");
+  }
 
   const ordered = ranked
     ? data.ranked

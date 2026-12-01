@@ -48,7 +48,7 @@ export function CriteriaPicker({
 
   return (
     <div className="cp">
-      {chosen.map((id, i) => (
+      {chosen.map((id) => (
         <input key={`v-${id}`} type="hidden" name="rankingCriteria" value={id} />
       ))}
 

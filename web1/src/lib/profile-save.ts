@@ -7,6 +7,7 @@ import {
   updateCandidate,
 } from "./db/candidates.ts";
 import { parseProfileForm, type ProfileSaveState } from "./profile-fields.ts";
+import { said } from "./db/said.ts";
 
 /**
  * Saving a profile, with no request around it.
@@ -59,8 +60,7 @@ export async function applyProfileSave(
     // Database refusals arrive here with messages written to be read: a
     // subject outside the catalog, a field that is not editable, a salary
     // range that runs backwards.
-    const message = err instanceof Error ? err.message : "Could not save.";
-    return { status: "error", message: message.replace(/^[a-z_]+\([^)]*\):\s*/, "") };
+    return { status: "error", message: said(err) };
   }
 
   const lines = await completenessBreakdown(candidateId);

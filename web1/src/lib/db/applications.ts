@@ -129,6 +129,8 @@ export type OwedApplication = {
   appliedAt: Date;
   rankable: boolean;
   notRankableReason: string | null;
+  /** Whole days since they applied, counted by the database. */
+  daysWaiting: number;
 };
 
 /**
@@ -171,10 +173,16 @@ export async function applicationsOwedResponse(
     applied_at: Date;
     rankable: boolean;
     not_rankable_reason: string | null;
+    days_waiting: number;
   }>(
+    // How long they have waited is computed here rather than in the page:
+    // the row is already ordered by it, the clock is the transaction's, and
+    // a component that reads `Date.now()` while rendering is not a function
+    // of its props.
     `SELECT a.application_id, a.job_posting_id AS posting_id, p.title AS posting_title,
             a.candidate_id, a.candidate_name, a.headline, a.stage, a.applied_at,
-            a.rankable, a.not_rankable_reason
+            a.rankable, a.not_rankable_reason,
+            EXTRACT(DAY FROM now() - a.applied_at)::int AS days_waiting
      FROM   posting_applications a
      JOIN   job_postings p ON p.id = a.job_posting_id
      WHERE  a.school_id = $1 AND a.school_owes_response

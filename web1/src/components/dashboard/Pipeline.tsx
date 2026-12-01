@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { ACTIVE_STAGES, type PipelineRow } from "@/lib/dashboard-data";
-
-const STAGE_LABEL: Record<string, string> = {
-  applied: "Applied", screening: "Screening", interview: "Interview", offer: "Offer",
-};
+import { STAGE_LABEL } from "@/lib/vocabulary";
 
 /**
  * Zone 3. One row per live posting, with its pipeline as a single stacked bar.

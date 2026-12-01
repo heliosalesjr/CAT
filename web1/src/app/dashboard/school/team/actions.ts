@@ -12,8 +12,10 @@ import {
   type GrantState,
 } from "@/lib/db/people";
 import { inviteColleague } from "@/lib/db/schools";
+import { said } from "@/lib/db/said";
+import { asSchoolUser } from "@/lib/session";
 import type { Permission, SchoolUserRole } from "@/lib/db/schema";
-import { currentActor } from "@/lib/session";
+import { roleInSentence } from "@/lib/vocabulary";
 
 export type RoleResult = { ok: string } | { error: string } | null;
 
@@ -22,25 +24,6 @@ export type InviteResult =
   | { ok: string; link: string }
   | { error: string }
   | null;
-
-/**
- * Who is asking, every time, from the session. Shared by the four actions on
- * this screen so the rule is written once.
- */
-async function asSchoolUser(): Promise<{ id: string; schoolId: string } | { error: string }> {
-  const actor = await currentActor();
-  if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") {
-    return { error: "Only somebody at the school can do this." };
-  }
-  return { id: actor.id, schoolId: actor.schoolId };
-}
-
-/** The SQL functions raise sentences; this strips the function name off. */
-function said(err: unknown): string {
-  const message = err instanceof Error ? err.message : "That did not work.";
-  return message.replace(/^[a-z_]+\([^)]*\):\s*/, "");
-}
 
 /**
  * The transport. Who is asking comes from the session, never from the form —
@@ -71,7 +54,7 @@ export async function setRoleAction(_prev: RoleResult, form: FormData): Promise<
 
   revalidatePath("/dashboard/school/team");
   revalidatePath("/dashboard/school");
-  return { ok: `${who} is now ${ROLE_WORD[role] ?? role}.` };
+  return { ok: `${who} is now ${roleInSentence(role)}.` };
 }
 
 /**
@@ -112,7 +95,7 @@ export async function inviteAction(
 
   revalidatePath("/dashboard/school/team");
   return {
-    ok: `${email} is invited as ${ROLE_WORD[role] ?? role}. The link works once, for fourteen days.`,
+    ok: `${email} is invited as ${roleInSentence(role)}. The link works once, for fourteen days.`,
     link: `${await origin()}/invite/${token}`,
   };
 }
@@ -219,9 +202,3 @@ async function origin(): Promise<string> {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
-
-const ROLE_WORD: Record<string, string> = {
-  hr: "HR",
-  principal: "a principal",
-  coordinator: "a coordinator",
-};
