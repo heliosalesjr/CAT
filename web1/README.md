@@ -112,6 +112,14 @@ second file in `src/lib/email/` and one environment variable. It needs a
 **domain** you control, with SPF, DKIM and DMARC on it. Until this exists,
 remote testing is not blocked by the deploy; it is blocked by this.
 
+The money is not the obstacle. Resend's free tier is 3,000 messages a month
+and 100 a day, which is far more than testing uses, and it allows three
+custom domains. (Postmark's free tier is 100 messages a *month* — a week of
+signing in and out would exhaust it, because every sign-in is a message.)
+The obstacle is the domain: on the free tier, until one is verified, Resend
+will only deliver to the address on the Resend account itself and refuses
+every other recipient with a 403. Checked 2026-12-01.
+
 **2. A branch of its own.** `production` has never been migrated. Branch it
 from `dev` in Neon, or start it empty, and then:
 
@@ -182,5 +190,12 @@ npm run db:check        # what the schema refuses (247 assertions, rolled back)
 npm run db:smoke        # the data layer, signup, profiles, postings, applying (187 checks)
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run db:doctor       # where this database stands, and what to run next
-npx tsc --noEmit
+npm run lint            # ESLint, on the rules Next recommends
+npm run css:check       # every var(--x) against the tokens in scope on its route
+npm run typecheck       # a build (Next generates PageProps) and then tsc
+npm audit               # self-hosted: a Next advisory is ours to apply
 ```
+
+`npx tsc --noEmit` on its own reports `PageProps` as missing until something
+has built. `npm run typecheck` does the build first, which is the only reason
+it exists.

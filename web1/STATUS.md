@@ -171,7 +171,10 @@ across thirty-five migrations. `db/check.mjs` asserts the refusals.
 npm run db:check        # 247 assertions about what the schema refuses
 npm run db:smoke        # 187 assertions about the TypeScript that talks to it
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
-npx tsc --noEmit        # needs a build first: Next generates PageProps
+npm run lint            # ESLint, on the Next rules — there was none until 2026-11-30
+npm run css:check       # every var(--x) against the tokens in scope on its route
+npm run typecheck       # builds first, because Next generates PageProps, then tsc
+npm audit               # the app is self-hosted, so this is not somebody else's problem
 ```
 
 Most of `db:check` is about refusals rather than happy paths. A suite that only
@@ -179,6 +182,15 @@ proves things work passes against a schema with every constraint dropped.
 
 The whole set has been run against Neon on PostgreSQL 18.6, not only against
 the local 16.2.
+
+The three newest were added on 2026-11-30 and each one found something the
+day it ran. `lint` found a component calling `Date.now()` while rendering
+(every row of the queue read a different instant) and a `setState` in an
+effect that repainted the shortlist after the browser had already drawn the
+wrong page. `css:check` found `--surface-2`, a token this project never
+defined, read by four rules whose backgrounds had therefore never painted.
+`npm audit` found seventeen advisories against the pinned Next, three of them
+critical and several specific to self-hosted apps — which is what this is.
 
 **`db:check` stops at the first failure on purpose** — one broken invariant
 makes everything after it meaningless — which means a single stale assertion
@@ -278,11 +290,24 @@ dashboard's `.note` and `.btn`, the form's `su-*` field classes ported into
 form is next edited), and the two list screens rebuilt on `.cand-row` and
 `.job-row`.
 
-The audit that found it is worth re-running after any new dashboard screen:
-collect every `className` under `src/app/dashboard` and `src/components/dashboard`
-and check each one has a rule in `dashboard.css` or `globals.css`. Ten names
-survive it as deliberate hooks — `queue`, `pipe-meta`, `health-primary`,
-`cp-available` and similar — because a parent rule does their layout.
+That trap has two halves and only one of them is automated now.
+
+**The variable half is `npm run css:check`**, added on 2026-11-30 after it
+turned out the same shape of silence had been live somewhere else all along:
+`--surface-2` is a token from another palette that this project never
+defined, and four rules read it. An undefined custom property does not fall
+back — it invalidates the whole declaration — so those four backgrounds,
+the chips on the candidate's own profile among them, had simply never
+painted. The script checks every `var(--x)` against the tokens in scope on
+that stylesheet's route, and keeps an allow-list naming which component sets
+each inline one, so a name that stops being set stops being excused.
+
+**The class-name half is still by hand**, and is worth re-running after any
+new dashboard screen: collect every `className` under `src/app/dashboard`
+and `src/components/dashboard` and check each one has a rule in
+`dashboard.css` or `globals.css`. Ten names survive it as deliberate hooks —
+`queue`, `pipe-meta`, `health-primary`, `cp-available` and similar — because
+a parent rule does their layout.
 
 **An enum array comes back as a string unless somebody says otherwise.**
 node-postgres parses `text[]` and knows nothing about `curriculum[]`, so it
@@ -308,6 +333,14 @@ the file on disk is right. Two "it did not change" reports were this. Worth
 checking the compiled chunk in `.next/dev/static/chunks/` before believing a
 style is broken — and worth not writing layout as one rule out-specifying
 another, which is what made the stale copy look plausible.
+
+**The words and the guards live in one place now.** `src/lib/vocabulary.ts`
+holds the role titles, the stage labels and the permission wording;
+`src/lib/db/said.ts` turns a Postgres `RAISE` into a sentence; `asSchoolUser`
+and `asStaff` are in `session.ts`. Each had been copied into four to six
+files and had started to disagree — the same role read "Principal" on one
+screen and "a principal" on another, and two of the five stage maps did not
+know about `hired`. A new screen imports them rather than writing its own.
 
 **`npm run` is always from `web1/`.** There is no `package.json` at the repo
 root.
