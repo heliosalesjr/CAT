@@ -28,7 +28,7 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link href="/signup" className="btn btn-outline hidden !py-[12px] !px-[18px] sm:inline-flex">
+          <Link href="/login" className="btn btn-outline hidden !py-[12px] !px-[18px] sm:inline-flex">
             Log in
           </Link>
           <Link href="/signup" className="btn btn-gold !py-[13px] !px-[20px]">

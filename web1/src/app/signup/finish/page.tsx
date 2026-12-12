@@ -41,7 +41,10 @@ export default async function FinishPage({ searchParams }: PageProps<"/signup/fi
           nothing is stored until a profile is created.
         </p>
         <div className="su-actions">
-          <Link className="su-btn" href="/signup">
+          {/* Whoever had picked a side was signing up, so send them back to
+              the door that asks it. Everybody else came through /login, where
+              one field is the whole form. */}
+          <Link className="su-btn" href={chose(as) ? "/signup" : "/login"}>
             Start again
           </Link>
         </div>
@@ -66,5 +69,47 @@ export default async function FinishPage({ searchParams }: PageProps<"/signup/fi
     return <SchoolFinish email={identity.email} matches={matches} outcome={outcome} />;
   }
 
-  return <CandidateFinish email={identity.email} />;
+  if (as === "candidate") return <CandidateFinish email={identity.email} />;
+
+  /**
+   * Signed in, no profile, and no hint: this address came through `/login` and
+   * turns out to be new here. `/login` asks one thing on purpose, so the side
+   * question arrives now — the first moment it is actually needed.
+   *
+   * Falling through to `CandidateFinish` was the cheaper branch and the wrong
+   * one. The hint is "a hint and nothing more" when it is present; absent, it
+   * is not a tie to break, and guessing would hand a head of school a
+   * teacher's form with no sign that a choice had been made for them.
+   */
+  const keep = safeNext(next);
+  const pick = (side: "candidate" | "school") =>
+    `/signup/finish?as=${side}${keep ? `&next=${encodeURIComponent(keep)}` : ""}`;
+
+  return (
+    <div className="su-card">
+      <span className="label label-teal">One more thing</span>
+      <h1 className="display-md" style={{ marginBlock: "10px 12px" }}>
+        Which side are you on?
+      </h1>
+      <p className="body measure">
+        <strong>{identity.email}</strong> is new here, so there is no account to
+        sign in to yet — but the address is proved, which is the hard part. This
+        decides what we ask next, and not much else: the two sides of this
+        platform never see the same screens.
+      </p>
+      <div className="su-actions">
+        <Link className="su-btn" href={pick("candidate")}>
+          I work in education
+        </Link>
+        <Link className="su-btn su-btn-quiet" href={pick("school")}>
+          I hire for a school
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Whether a side was chosen, narrowed off the raw search param. */
+function chose(as: unknown): boolean {
+  return as === "candidate" || as === "school";
 }
