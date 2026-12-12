@@ -70,6 +70,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${googleSans.variable} ${archivo.variable} h-full`}
+      /**
+       * Opts back in to the scroll handling Next did automatically before 16.
+       *
+       * globals.css sets `scroll-behavior: smooth` on this element so anchor
+       * jumps down the landing page glide. Until 16, Next forced
+       * `scroll-behavior: auto` around its own scroll on every route change and
+       * put it back afterwards; 16 stopped doing that by default because the
+       * forced reflow it needs is expensive. Without the override the router's
+       * scroll-to-top becomes a smooth animation that the new page interrupts,
+       * so navigating from the landing page to /signup and back landed near the
+       * footer instead of at the top.
+       *
+       * The attribute is read in
+       * `next/dist/shared/lib/router/utils/disable-smooth-scroll.js`, which
+       * skips the override when only the hash changed — so in-page anchors keep
+       * gliding and only real navigations jump.
+       */
+      data-scroll-behavior="smooth"
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
