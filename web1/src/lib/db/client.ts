@@ -69,7 +69,16 @@ function makePool(): pg.Pool {
     // multiplies by instance count and exhausts the free tier's connections.
     max: 5,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 5_000,
+    // Neon's free tier suspends the compute after a few minutes idle, and the
+    // first connection afterwards pays for that wake on top of a TLS handshake
+    // that is already ~1.5s from here. 5_000 sat below the total: every
+    // connection opened against a sleeping compute died with "Connection
+    // terminated due to connection timeout", and because a cold pool opens
+    // several at once the whole first render after a break failed — in dev that
+    // surfaced as a wall of SessionTokenError from the Auth.js adapter. The
+    // wake is a one-off, so a generous ceiling costs nothing on the warm path:
+    // a connection that is going to succeed still returns in about a second.
+    connectionTimeoutMillis: 15_000,
   });
 }
 
