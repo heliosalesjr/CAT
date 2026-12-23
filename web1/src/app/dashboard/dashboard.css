@@ -134,6 +134,38 @@
 .chip-outline  { border: 1px solid var(--border-control); color: var(--ink-muted); }
 .dot { width: 6px; height: 6px; border-radius: 2px; flex: none; }
 
+/* ---- stage chips ----------------------------------------------------
+   One hue per place in the pipeline, so a column of candidates can be scanned
+   by colour. Each is a soft ground, a dark ink of the same hue (all above 7:1)
+   and a dot in the full-strength hue; the word is still there, so colour is
+   never the only signal.
+   Order reads as a journey: grey (arrived) -> teal (being looked at) ->
+   indigo (talking) -> gold (an offer is out, the moment that needs care) ->
+   green (hired). The two exits are not on that road: rose for "not taken
+   forward", and a hollow dashed chip for a withdrawal, which is the
+   candidate's choice and not a verdict on them. */
+.chip-stage {
+  --st-bg: var(--surface-sunken); --st-ink: var(--ink-muted); --st-dot: #9db9d8;
+  background: var(--st-bg); color: var(--st-ink);
+}
+.chip-stage::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: var(--st-dot);
+}
+.chip-stage[data-stage="applied"]   { --st-bg: #e8eef6; --st-ink: #3d557a; --st-dot: #8aa0bb; }
+.chip-stage[data-stage="screening"] { --st-bg: #dcf0f3; --st-ink: #1b5d6a; --st-dot: #3e9fb0; }
+.chip-stage[data-stage="interview"] { --st-bg: #e6e5f6; --st-ink: #36347f; --st-dot: #5b59c4; }
+.chip-stage[data-stage="offer"]     { --st-bg: #fdefc4; --st-ink: #5e4200; --st-dot: #e0a800; }
+.chip-stage[data-stage="hired"]     { --st-bg: var(--positive-surface); --st-ink: var(--positive-ink); --st-dot: var(--positive); }
+.chip-stage[data-stage="rejected"]  { --st-bg: #f8e4e8; --st-ink: #7d2236; --st-dot: #c2415e; }
+.chip-stage[data-stage="withdrawn"] {
+  --st-bg: transparent; --st-ink: var(--ink-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-control); /* dashed look below where supported */
+}
+.chip-stage[data-stage="withdrawn"]::before {
+  background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-subtle);
+}
+
 /* ---- controls ------------------------------------------------------- */
 
 .btn {

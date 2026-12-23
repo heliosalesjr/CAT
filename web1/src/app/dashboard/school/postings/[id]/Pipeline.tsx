@@ -132,7 +132,7 @@ function Group({
             <div className="cand-body">
               <span className="cand-who">
                 {r.candidateName}
-                <span className={`chip chip-${closed ? "neutral" : "outline"}`}>
+                <span className="chip chip-stage" data-stage={r.stage}>
                   {stageLabel(r.stage)}
                 </span>
                 {r.schoolOwesResponse && (
