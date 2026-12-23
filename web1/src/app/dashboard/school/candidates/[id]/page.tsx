@@ -10,7 +10,8 @@ import { stageLabel } from "@/lib/vocabulary";
 export const metadata: Metadata = { title: "Candidate — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Ids here are text (`tch_0001`), not UUIDs: only refuse what cannot be one. */
+const ID = /^[\w-]{1,64}$/;
 
 /** "american_curriculum" → "American curriculum". */
 const words = (v: string) => {
@@ -37,7 +38,7 @@ export default async function CandidatePage({
   const actor = await currentActor();
   if (!actor) redirect(signInPath(`/dashboard/school/candidates/${id}`));
   if (actor.type !== "school_user") redirect("/dashboard/teacher");
-  if (!UUID.test(id)) notFound();
+  if (!ID.test(id)) notFound();
 
   const [c, apps] = await Promise.all([
     candidateForSchool(actor.schoolId, id),
