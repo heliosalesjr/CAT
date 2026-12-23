@@ -70,21 +70,24 @@ export default async function AdminPage() {
     allPeople(),
   ]);
 
-  const rows: { label: string; value: number; note: string }[] = [
+  const rows: { label: string; value: number; note: string; href?: string }[] = [
     {
       label: "Schools awaiting verification",
       value: Number(queue.schoolsPending),
       note: "A pending school cannot post a role.",
+      href: "#schools-waiting",
     },
     {
       label: "School users awaiting confirmation",
       value: Number(queue.schoolUsersPending),
       note: "Each one holds no permissions at all until confirmed.",
+      href: "#people-waiting",
     },
     {
       label: "Email domains claimed, unproved",
       value: Number(queue.domainsClaimed),
       note: "An unproved domain lets nobody in behind it.",
+      href: "#domains-claimed",
     },
     {
       label: "Postings live",
@@ -121,20 +124,36 @@ export default async function AdminPage() {
       <section aria-labelledby="aq-stats-h" className="aq-stats-wrap">
         <span className="label" id="aq-stats-h">What is waiting</span>
         <ul className="aq-stats">
-          {rows.map((r, i) => (
-            <li key={r.label} data-queue={i < 3 ? "" : undefined} data-hot={i < 3 && r.value > 0 ? "" : undefined}>
-              <strong className="stat-number aq-stat-n">{r.value}</strong>
-              <span className="aq-stat-label">{r.label}</span>
-              <span className="readout">{r.note}</span>
-            </li>
-          ))}
+          {rows.map((r, i) => {
+            const inner = (
+              <>
+                <strong className="stat-number aq-stat-n">{r.value}</strong>
+                <span className="aq-stat-label">{r.label}</span>
+                <span className="readout">{r.note}</span>
+                {r.href && (
+                  <span className="aq-stat-go" aria-hidden="true">
+                    Go to queue <span className="aq-stat-arrow">&rarr;</span>
+                  </span>
+                )}
+              </>
+            );
+            return (
+              <li key={r.label} data-queue={i < 3 ? "" : undefined} data-hot={i < 3 && r.value > 0 ? "" : undefined}>
+                {r.href ? (
+                  <a className="aq-tile" href={r.href}>{inner}</a>
+                ) : (
+                  <div className="aq-tile">{inner}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
       {/* The order is the order of consequence, lightest first. Proving a
           domain is last because it is the one that keeps letting people in
           after the person who clicked it has stopped paying attention. */}
-      <section className="aq-section">
+      <section className="aq-section" id="schools-waiting">
         <h2 className="title">Schools waiting</h2>
         <p className="body measure">
           A school cannot post a role until it is verified. You are deciding
@@ -144,7 +163,7 @@ export default async function AdminPage() {
         <SchoolQueue schools={schools} />
       </section>
 
-      <section className="aq-section">
+      <section className="aq-section" id="people-waiting">
         <h2 className="title">People waiting</h2>
         <p className="body measure">
           Each of these holds <strong>no permissions at all</strong> until
@@ -166,7 +185,7 @@ export default async function AdminPage() {
         <PeopleBySchool people={people} />
       </section>
 
-      <section className="aq-section">
+      <section className="aq-section" id="domains-claimed">
         <h2 className="title">Domains claimed</h2>
         <p className="body measure">
           The highest-leverage thing on this page, and the only one that keeps
