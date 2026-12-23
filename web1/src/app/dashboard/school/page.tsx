@@ -402,7 +402,14 @@ function Owed({ a }: { a: OwedApplication }) {
         <span className="readout">d</span>
       </span>
       <span className="queue-body">
-        <span className="queue-who">{a.candidateName}</span>
+        <span className="queue-who">
+          <Link
+            className="cand-link"
+            href={`/dashboard/school/candidates/${a.candidateId}?from=${a.postingId}`}
+          >
+            {a.candidateName}
+          </Link>
+        </span>
         <span className="queue-what">
           {stageLabel(a.stage)} · {a.postingTitle}
         </span>
