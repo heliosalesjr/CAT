@@ -189,11 +189,9 @@
   border: 1px solid var(--color-rule);
 }
 .aq-stats li { background: var(--color-paper); display: flex; }
-/* Queues sit on a cool tint, a little teal let into the paper, so they read as
-   "needs a human" against the warm page without shouting. Totals stay on paper. */
-.aq-stats li[data-queue] {
-  background: color-mix(in srgb, var(--color-teal) 15%, var(--color-paper));
-}
+/* Queues sit on the warm paper-2 tint, so they read as "needs a human"
+   against the page. Totals stay on paper. */
+.aq-stats li[data-queue] { background: var(--color-paper-2); }
 
 .aq-tile {
   position: relative; flex: 1;
@@ -236,9 +234,7 @@
 @media (hover: hover) and (pointer: fine) {
   .aq-tile:hover::before { transform: scaleX(1); }
   .aq-stats li:not([data-queue]) .aq-tile:hover { background: var(--color-paper-2); }
-  .aq-stats li[data-queue] .aq-tile:hover {
-    background: color-mix(in srgb, var(--color-teal) 26%, var(--color-paper));
-  }
+  .aq-stats li[data-queue] .aq-tile:hover { background: var(--color-paper-3); }
   .aq-tile:hover .aq-stat-n { transform: translateY(-2px) scale(1.04); color: var(--color-navy); }
   .aq-tile:hover .aq-stat-go { opacity: 1; transform: none; }
   .aq-tile:hover .aq-stat-arrow { transform: translateX(4px); }
@@ -246,7 +242,7 @@
 .aq-tile:focus-visible { outline-offset: -3px; }
 .aq-tile:focus-visible::before { transform: scaleX(1); }
 .aq-tile:focus-visible .aq-stat-go { opacity: 1; transform: none; }
-.aq-tile:active { background: color-mix(in srgb, var(--color-teal) 32%, var(--color-paper)); }
+.aq-tile:active { background: var(--color-paper-3); }
 
 /* No hover on touch, so the cue is simply always there. */
 @media (hover: none) { .aq-stat-go { opacity: 1; transform: none; } }
