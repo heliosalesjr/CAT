@@ -541,7 +541,7 @@
 
 /* Where a role is, changeable in place rather than through a form nobody
    wants to reopen. */
-.np-move { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.np-move { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin-top: 8px; }
 .np-move select {
   font: inherit; font-size: 14px; padding: 7px 9px;
   border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);
@@ -688,7 +688,7 @@
 
 .tm-drop { padding: 4px 2px; }
 
-.tm-set { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tm-set { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .tm-set-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 .tm-actions select, .tm-actions input,
@@ -746,7 +746,7 @@
 .tm-invite { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--rule); }
 .tm-invite h2 { margin-bottom: 6px; }
 .tm-invite .body { margin: 0 0 16px; }
-.tm-invite-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tm-invite-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .tm-invite-form input, .tm-invite-form select {
   font: inherit; font-size: 14px; padding: 9px 11px;
   border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);

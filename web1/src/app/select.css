@@ -1,0 +1,39 @@
+/* Native <select>, one look everywhere.
+
+   Deliberately NOT in globals.css: that sheet is wrapped in Tailwind's
+   @layer components, and layered rules lose to every unlayered per-page
+   sheet (dashboard.css, signup.css), which each style their own selects.
+   Imported from the root layout, unlayered, and with specificity above those
+   per-page select rules (they set size and border), it wins without touching
+   any of them. Tokens fall back across the two vocabularies: dashboard
+   (--ink...) and signup/admin (--color-...).
+
+   The browser's arrow sits hard against the edge, so it is drawn here: 16px
+   in, with matching room on the left so the value stays optically centred
+   in the control, the way a button's label is. */
+
+select:not([multiple]):not([size]) {
+  --sel-ink: var(--ink, var(--color-navy));
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.25;
+  min-block-size: 40px;
+  padding-block: 9px;
+  padding-inline: 40px;
+  text-align: center;
+  text-align-last: center;
+  border-radius: 0;
+  background-color: var(--surface-raised, var(--color-paper-2));
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sel-ink) 50%),
+    linear-gradient(135deg, var(--sel-ink) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+select:not([multiple]):not([size]):hover:not(:disabled) { border-color: var(--sel-ink); }
+select:not([multiple]):not([size]):focus-visible { outline-offset: 2px; }
+select:not([multiple]):not([size]):disabled { cursor: default; opacity: 0.55; }
