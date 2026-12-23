@@ -179,6 +179,33 @@
    should not grow its own design language before anybody has used it.
    ------------------------------------------------------------------------ */
 
+/* The admin front page's figures: a ruled strip across the full width. */
+.aq-stats-wrap { display: flex; flex-direction: column; gap: 12px; }
+.aq-stats {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  background: var(--color-rule);
+  border: 1px solid var(--color-rule);
+}
+.aq-stats li {
+  position: relative;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 22px 22px 20px;
+  background: var(--color-paper);
+}
+/* Queues sit on a tint, totals on the page: the strip is read left to right as
+   "what needs me" then "how big is this". */
+.aq-stats li[data-queue] { background: var(--color-paper-2); }
+.aq-stats li[data-hot]::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+  background: var(--color-gold-deep);
+}
+.aq-stat-n { font-size: clamp(2.2rem, 3.4vw, 3rem); font-variant-numeric: tabular-nums;
+             color: var(--color-navy-3); margin-bottom: 8px; }
+.aq-stats li[data-hot] .aq-stat-n { color: var(--color-navy); }
+.aq-stat-label { font-size: 14.5px; font-weight: 600; color: var(--color-navy); line-height: 1.3; }
+
 .aq-section { margin-top: 40px; display: flex; flex-direction: column; gap: 10px; }
 .aq-section > .body { margin-bottom: 6px; }
 

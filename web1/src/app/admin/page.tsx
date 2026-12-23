@@ -100,7 +100,7 @@ export default async function AdminPage() {
 
   return (
     <>
-      <header style={{ maxWidth: "36rem", marginBottom: 26 }}>
+      <header style={{ maxWidth: "44rem", marginBottom: 34 }}>
         {/* The role belongs in the eyebrow, where a middot between two labels
             reads as a separator. Inside the sentence below it read as a
             stumble: "signed in as an address · owner." */}
@@ -114,36 +114,22 @@ export default async function AdminPage() {
         </p>
       </header>
 
-      <div className="su-card">
-        <span className="label">What is waiting</span>
-        <ul className="su-list" style={{ listStyle: "none" }}>
-          {rows.map((r) => (
-            <li
-              key={r.label}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "3.5rem 1fr",
-                gap: 14,
-                padding: "12px 15px",
-                background: "var(--color-paper-2)",
-                border: "1px solid var(--color-rule)",
-                alignItems: "baseline",
-              }}
-            >
-              <strong
-                className="stat-number"
-                style={{ fontSize: 26, color: r.value > 0 ? "var(--color-teal-ink)" : undefined }}
-              >
-                {r.value}
-              </strong>
-              <span>
-                <strong style={{ display: "block", fontSize: 14.5 }}>{r.label}</strong>
-                <span className="readout">{r.note}</span>
-              </span>
+      {/* Full width, one ruled strip: the 1px gaps are the hairline showing
+          through, so five figures read as one table rather than five cards.
+          The first three are queues; a queue with something in it takes the
+          gold bar, which is the only place on this page colour says "act". */}
+      <section aria-labelledby="aq-stats-h" className="aq-stats-wrap">
+        <span className="label" id="aq-stats-h">What is waiting</span>
+        <ul className="aq-stats">
+          {rows.map((r, i) => (
+            <li key={r.label} data-queue={i < 3 ? "" : undefined} data-hot={i < 3 && r.value > 0 ? "" : undefined}>
+              <strong className="stat-number aq-stat-n">{r.value}</strong>
+              <span className="aq-stat-label">{r.label}</span>
+              <span className="readout">{r.note}</span>
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
       {/* The order is the order of consequence, lightest first. Proving a
           domain is last because it is the one that keeps letting people in
