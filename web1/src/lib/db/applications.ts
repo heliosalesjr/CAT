@@ -191,3 +191,84 @@ export async function applicationsOwedResponse(
     [schoolId, limit],
   ) as Promise<OwedApplication[]>;
 }
+
+/**
+ * A candidate as a school may see them — and only a school one of whose
+ * postings they applied to. The `EXISTS` is the whole authorisation: for any
+ * other school this returns null, which the page renders as "not found" so
+ * it says nothing about whether the person exists.
+ *
+ * Columns are named one by one, never `c.*`. Date of birth and gender are
+ * protected characteristics and kept off the school's side on purpose (0024),
+ * and household, nationality and salary expectation are not this page's to
+ * decide either: adding any of them here should be a reviewable line.
+ */
+export type CandidateForSchool = {
+  id: string;
+  name: string;
+  headline: string | null;
+  shortBio: string | null;
+  currentSchool: string | null;
+  currentCity: string | null;
+  currentCountry: string | null;
+  languages: string[];
+  subjects: string[];
+  specialisms: string[];
+  gradeLevels: string[];
+  curriculumExperience: string[];
+  regionsWorked: string[];
+  yearsExperience: number;
+  yearsInSubject: number | null;
+  leadershipYears: number;
+  firstTimeInternational: boolean;
+  coachingCapable: boolean;
+  coachingActivities: string[];
+  availableFrom: string | null;
+  holdsTeachingCertificate: boolean;
+  introVideoUrl: string | null;
+  linkedinUrl: string | null;
+  profileCompleteness: number;
+};
+
+export async function candidateForSchool(
+  schoolId: string,
+  candidateId: string,
+): Promise<CandidateForSchool | null> {
+  const rows = await query<CandidateForSchool>(
+    `SELECT c.id,
+            btrim(concat_ws(' ', c.first_name, c.last_name)) AS name,
+            c.headline, c.short_bio, c.current_school, c.current_city, c.current_country,
+            c.languages, c.subjects, c.specialisms, c.grade_levels,
+            c.curriculum_experience, c.regions_worked,
+            c.years_experience, c.years_in_subject, c.leadership_years,
+            c.first_time_international, c.coaching_capable, c.coaching_activities,
+            c.available_from, c.holds_teaching_certificate,
+            c.intro_video_url, c.linkedin_url, c.profile_completeness
+     FROM   candidates c
+     WHERE  c.id = $1 AND c.deleted_at IS NULL
+       AND  EXISTS (SELECT 1 FROM applications a
+                    WHERE a.candidate_id = c.id AND a.school_id = $2)`,
+    [candidateId, schoolId],
+  );
+  return rows[0] ?? null;
+}
+
+/** Their applications to this school, newest first — where they are in each. */
+export async function candidateApplicationsAt(schoolId: string, candidateId: string) {
+  return query<{
+    applicationId: string;
+    postingId: string;
+    title: string;
+    stage: ApplicationStage;
+    appliedAt: Date;
+    aiRankScore: number | null;
+  }>(
+    `SELECT a.id AS application_id, a.job_posting_id AS posting_id, p.title,
+            a.stage, a.applied_at, a.ai_rank_score
+     FROM   applications a
+     JOIN   job_postings p ON p.id = a.job_posting_id
+     WHERE  a.school_id = $1 AND a.candidate_id = $2
+     ORDER  BY a.applied_at DESC`,
+    [schoolId, candidateId],
+  );
+}

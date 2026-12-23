@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { moveStageAction, type MoveState } from "./actions";
 import { stageLabel } from "@/lib/vocabulary";
 
 type Row = {
   applicationId: string;
+  candidateId: string;
   candidateName: string;
   headline: string | null;
   stage: string;
@@ -37,7 +39,15 @@ const NEXT: Record<string, string | null> = {
  * never dropped. And rule 7: ranking changes order and nothing else, so every
  * candidate here has the same two buttons whatever their score.
  */
-export function Pipeline({ rows, canMove }: { rows: Row[]; canMove: boolean }) {
+export function Pipeline({
+  rows,
+  canMove,
+  postingId,
+}: {
+  rows: Row[];
+  canMove: boolean;
+  postingId: string;
+}) {
   const [state, action, pending] = useActionState<MoveState, FormData>(moveStageAction, null);
   const [ending, setEnding] = useState<string | null>(null);
 
@@ -54,7 +64,7 @@ export function Pipeline({ rows, canMove }: { rows: Row[]; canMove: boolean }) {
 
   const ranked = rows.filter((r) => r.rankable);
   const waiting = rows.filter((r) => !r.rankable);
-  const shared = { action, pending, canMove, ending, setEnding };
+  const shared = { action, pending, canMove, ending, setEnding, postingId };
 
   return (
     <>
@@ -106,7 +116,9 @@ function Group({
   canMove,
   ending,
   setEnding,
+  postingId,
 }: {
+  postingId: string;
   rows: Row[];
   action: (f: FormData) => void;
   pending: boolean;
@@ -131,7 +143,12 @@ function Group({
 
             <div className="cand-body">
               <span className="cand-who">
-                {r.candidateName}
+                <Link
+                  className="cand-link"
+                  href={`/dashboard/school/candidates/${r.candidateId}?from=${postingId}`}
+                >
+                  {r.candidateName}
+                </Link>
                 <span className="chip chip-stage" data-stage={r.stage}>
                   {stageLabel(r.stage)}
                 </span>

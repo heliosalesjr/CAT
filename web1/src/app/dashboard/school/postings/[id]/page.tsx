@@ -122,7 +122,7 @@ export default async function PostingPage({
         </section>
       )}
 
-      <Pipeline rows={rows} canMove={canMove} />
+      <Pipeline rows={rows} canMove={canMove} postingId={id} />
     </main>
   );
 }
