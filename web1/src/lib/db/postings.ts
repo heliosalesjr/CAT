@@ -33,6 +33,49 @@ export async function postingsForSchool(schoolId: string): Promise<Posting[]> {
   );
 }
 
+/** A role as the roles page lists it: the row, plus what is happening in it. */
+export type ListedPosting = Posting & {
+  /** Still in the pipeline: applied, screening, interview or offer. */
+  openCount: number;
+  /** Of those, how many have never had an answer. */
+  owedCount: number;
+  hiredTotal: number;
+};
+
+export async function postingsForList(schoolId: string): Promise<ListedPosting[]> {
+  return query<JobPostingsRow & { open_count: number; owed_count: number; hired_total: number }>(
+    `SELECT p.*,
+            (SELECT count(*)::int FROM applications a
+              WHERE a.job_posting_id = p.id
+                AND a.stage IN ('applied','screening','interview','offer')) AS open_count,
+            (SELECT count(*)::int FROM applications a
+              WHERE a.job_posting_id = p.id AND a.school_owes_response)      AS owed_count,
+            (SELECT count(*)::int FROM applications a
+              WHERE a.job_posting_id = p.id AND a.stage = 'hired')           AS hired_total
+     FROM   job_postings p
+     WHERE  p.school_id = $1 AND p.deleted_at IS NULL
+     ORDER  BY p.created_at DESC`,
+    [schoolId],
+  ) as unknown as Promise<ListedPosting[]>;
+}
+
+/**
+ * One SQL function holds the lifecycle (0036): who may, which moves are legal,
+ * and — on closing — answering everybody still in the pipeline. Returns how
+ * many candidates that answered.
+ */
+export async function setPostingStatus(
+  actorSchoolUserId: string,
+  postingId: string,
+  to: "posted" | "on_hold" | "closed" | "archived" | "draft",
+): Promise<number> {
+  return scalar<number>(`SELECT set_posting_status($1, $2, $3::job_posting_status)`, [
+    actorSchoolUserId,
+    postingId,
+    to,
+  ]);
+}
+
 export async function postingById(id: string): Promise<Posting | null> {
   const rows = await query<JobPostingsRow>(
     `SELECT * FROM job_postings WHERE id = $1 AND deleted_at IS NULL`,

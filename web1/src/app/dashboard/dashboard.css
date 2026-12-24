@@ -2085,3 +2085,86 @@
 .cand-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 640px) { .cand-profile > div { grid-template-columns: 1fr; } }
 .cand-links { display: flex; gap: 22px; margin: 18px 0 0; }
+
+/* ---- the roles page: tabs, grouped rows, the ⋯ menu ------------------ */
+
+.rtabs {
+  display: flex; gap: 4px; margin: 26px 0 0; border-bottom: 1px solid var(--rule);
+  overflow-x: auto; scrollbar-width: none;
+}
+.rtabs::-webkit-scrollbar { display: none; }
+.rtab {
+  position: relative; display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 12px 14px 13px; text-decoration: none; white-space: nowrap;
+  font-variation-settings: "wdth" 90; font-weight: 600; font-size: 12px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--ink-subtle);
+  transition: color 180ms ease;
+}
+.rtab::after {
+  content: ""; position: absolute; inset: auto 0 -1px 0; height: 2px;
+  background: var(--accent-ink); transform: scaleX(0); transform-origin: left;
+  transition: transform 320ms var(--ease-out);
+}
+.rtab-n {
+  font-size: 11px; padding: 1px 6px; background: var(--surface-sunken); color: var(--ink-muted);
+  letter-spacing: 0; transition: background-color 180ms ease, color 180ms ease;
+}
+.rtab[aria-current="page"] { color: var(--ink); }
+.rtab[aria-current="page"]::after { transform: scaleX(1); }
+.rtab[aria-current="page"] .rtab-n { background: var(--ink); color: var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+  .rtab:hover { color: var(--ink); }
+  .rtab:not([aria-current="page"]):hover::after { transform: scaleX(.35); }
+}
+.rtab:focus-visible { outline-offset: -3px; }
+
+.rsearch { margin-top: 18px; }
+.rsearch input {
+  width: 100%; max-width: 26rem; font: inherit; font-size: 14px; padding: 9px 12px;
+  border: 1px solid var(--border-control); background: var(--surface); color: var(--ink);
+}
+.rgroup { padding-block: 22px 8px; border-top: 0; }
+.rgroup > .label { display: block; margin-bottom: 10px; }
+.rtabs + .dash-section, .rtabs + .rgroup { padding-top: 26px; }
+
+/* The past reads quieter than the present. */
+.rrow[data-tab="archive"] .lrow-title a { color: var(--ink-muted); }
+.rrow[data-tab="archive"] .lrow-fig { color: var(--ink-muted); }
+.rrow .lrow-side { gap: 8px; }
+.rrow .lrow-side .rmenu { margin-left: 8px; }
+
+.rmenu { position: relative; }
+.rmenu > summary { list-style: none; }
+.rmenu > summary::-webkit-details-marker { display: none; }
+.rmenu-btn {
+  display: grid; place-items: center; width: 34px; height: 34px; cursor: pointer;
+  color: var(--ink-muted); border: 1px solid transparent;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.rmenu-btn svg { fill: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .rmenu-btn:hover { background: var(--surface-raised); color: var(--ink); border-color: var(--rule); }
+}
+.rmenu[open] > .rmenu-btn { background: var(--surface-raised); color: var(--ink); border-color: var(--border-control); }
+.rmenu-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 15rem; max-width: 20rem;
+  background: var(--surface); border: 1px solid var(--border-control);
+  box-shadow: 0 10px 28px -12px rgba(25, 48, 77, .28); padding: 4px;
+  animation: rmenu-in 180ms var(--ease-out); transform-origin: top right;
+}
+@keyframes rmenu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.rmenu-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: none;
+  border: 0; padding: 9px 12px; cursor: pointer;
+}
+.rmenu-item:hover:not(:disabled), .rmenu-item:focus-visible { background: var(--surface-raised); }
+.rmenu-item:disabled { opacity: .5; cursor: default; }
+.rmenu-hint { font-size: 12px; color: var(--ink-subtle); }
+.rmenu-confirm { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+.rmenu-confirm p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+.rmenu-confirm-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.rmenu-err { margin: 4px 8px 6px; font-size: 12.5px; color: var(--critical-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .rtab, .rtab::after, .rmenu-pop { transition: none; animation: none; }
+}

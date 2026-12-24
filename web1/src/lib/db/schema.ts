@@ -564,6 +564,7 @@ export type JobPostingsRow = {
   housing_provided: boolean | null;
   salary_net_min_usd: number | null;
   salary_net_max_usd: number | null;
+  closed_at: Date | null;
 };
 
 /** Table `messages`. */
