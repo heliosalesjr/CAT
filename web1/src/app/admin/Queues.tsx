@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useRoleForm } from "@/lib/use-role-form";
 import {
   confirmSchoolUserAction,
   proveDomainAction,
@@ -308,16 +309,10 @@ function Fact({
  * nothing whatever their role says.
  */
 export function PeopleBySchool({ people }: { people: Person[] }) {
-  const [state, action, pending] = useActionState<ActionResult, FormData>(
-    setSchoolUserRoleAction,
-    null,
-  );
-
   const schools = [...new Set(people.map((p) => String(p.schoolName)))];
 
   return (
     <>
-      <Result state={state} />
       {schools.map((school) => (
         <div key={school} className="aq-card" style={{ marginBottom: 14 }}>
           <div className="aq-head">
@@ -329,50 +324,69 @@ export function PeopleBySchool({ people }: { people: Person[] }) {
 
           {people
             .filter((p) => String(p.schoolName) === school)
-            .map((p) => {
-              const id = String(p.schoolUserId);
-              return (
-                <form key={id} action={action} className="ppl-row ppl-row-admin">
-                  <input type="hidden" name="schoolUserId" value={id} />
-                  <input type="hidden" name="who" value={String(p.name || p.email)} />
-
-                  <span className="ppl-who">
-                    <strong>{String(p.name || p.email)}</strong>
-                    <span className="readout">{String(p.email)}</span>
-                    {!p.confirmed && (
-                      <span className="chip chip-caution">Unconfirmed — holds nothing</span>
-                    )}
-                  </span>
-
-                  <span className="ppl-set">
-                    <label className="sr-only" htmlFor={`arole-${id}`}>
-                      Role for {String(p.name || p.email)}
-                    </label>
-                    <select
-                      id={`arole-${id}`}
-                      name="role"
-                      defaultValue={String(p.role ?? "coordinator")}
-                      disabled={pending}
-                    >
-                      {Object.entries(ROLE_TITLE).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="submit" className="su-btn su-btn-quiet" disabled={pending}>
-                      {pending ? "Saving…" : "Change"}
-                    </button>
-                  </span>
-
-                  <span className="ppl-grants readout">
-                    {(p.permissions ?? []).join(", ") || "nothing yet"}
-                  </span>
-                </form>
-              );
-            })}
+            .map((p) => (
+              <PersonRow key={String(p.schoolUserId)} p={p} />
+            ))}
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * One account. A component of its own so the pending state, the message and
+ * the selection belong to this row and nobody else's — see `useRoleForm` for
+ * what went wrong when they were shared.
+ */
+function PersonRow({ p }: { p: Person }) {
+  const id = String(p.schoolUserId);
+  const name = String(p.name || p.email);
+  const role = String(p.role ?? "coordinator");
+  const f = useRoleForm(setSchoolUserRoleAction, role);
+
+  return (
+    <form onSubmit={f.onSubmit} className="ppl-row ppl-row-admin">
+      <input type="hidden" name="schoolUserId" value={id} />
+      <input type="hidden" name="who" value={name} />
+
+      <span className="ppl-who">
+        <strong>{name}</strong>
+        <span className="readout">{String(p.email)}</span>
+        {!p.confirmed && (
+          <span className="chip chip-caution">Unconfirmed — holds nothing</span>
+        )}
+      </span>
+
+      <span className="ppl-set">
+        <label className="sr-only" htmlFor={`arole-${id}`}>
+          Role for {name}
+        </label>
+        <select
+          id={`arole-${id}`}
+          name="role"
+          value={f.sel}
+          onChange={(e) => f.setSel(e.target.value)}
+          disabled={f.pending}
+        >
+          {Object.entries(ROLE_TITLE).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="su-btn su-btn-quiet" disabled={f.pending || !f.changed}>
+          {f.pending ? "Saving…" : "Change"}
+        </button>
+      </span>
+
+      <span className="ppl-grants readout">
+        {(p.permissions ?? []).join(", ") || "nothing yet"}
+      </span>
+      {f.state && (
+        <span className="ppl-flash" data-bad={"error" in f.state || undefined} role="status">
+          {"ok" in f.state ? f.state.ok : f.state.error}
+        </span>
+      )}
+    </form>
   );
 }

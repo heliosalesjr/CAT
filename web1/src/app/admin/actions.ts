@@ -11,6 +11,7 @@ import {
   verifySchool,
 } from "@/lib/db/platform";
 import type { SchoolUserRole } from "@/lib/db/schema";
+import { roleInSentence } from "@/lib/vocabulary";
 // `asStaff` refuses anybody who is not active platform staff. That check is
 // also inside each SQL function, and the duplication is deliberate: this one
 // produces a sentence for a person, and the one in the database is the one
@@ -142,7 +143,7 @@ export async function setSchoolUserRoleAction(
     return failed(err);
   }
   revalidatePath("/admin");
-  return { ok: `${who} is now ${role}.` };
+  return { ok: `${who} is now ${roleInSentence(role)}.` };
 }
 
 export async function proveDomainAction(

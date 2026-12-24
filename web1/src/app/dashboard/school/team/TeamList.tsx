@@ -11,6 +11,7 @@ import {
 } from "./actions";
 import { Permissions } from "./Permissions";
 import { PERMISSION_WORD, ROLE_TITLE } from "@/lib/vocabulary";
+import { useRoleForm } from "@/lib/use-role-form";
 import type { OpenInvite, Person } from "@/lib/db/people";
 import type { Permission } from "@/lib/db/schema";
 
@@ -28,6 +29,54 @@ function holds(permissions: string[]): string {
   if (!permissions.length) return "Nothing yet.";
   const words = permissions.map((p) => (PERMISSION_WORD[p] ?? p).toLowerCase());
   return words.join(" · ");
+}
+
+/**
+ * One person's role control. Its own component, so a click here pends here and
+ * not on every row, and so the select follows the saved role — see
+ * `useRoleForm`.
+ */
+function RoleControl({
+  id,
+  who,
+  role,
+  extra,
+}: {
+  id: string;
+  who: string;
+  role: string;
+  extra: React.ReactNode;
+}) {
+  const f = useRoleForm(setRoleAction, role);
+  return (
+    <form onSubmit={f.onSubmit} className="tm-actions">
+      <input type="hidden" name="schoolUserId" value={id} />
+      <input type="hidden" name="who" value={who} />
+      <span className="tm-set-row">
+        <label className="sr-only" htmlFor={`role-${id}`}>
+          Role for {who}
+        </label>
+        <select
+          id={`role-${id}`}
+          name="role"
+          value={f.sel}
+          onChange={(e) => f.setSel(e.target.value)}
+          disabled={f.pending}
+        >
+          {Object.entries(ROLE_TITLE).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="btn btn-quiet" disabled={f.pending || !f.changed}>
+          {f.pending ? "Saving…" : "Change"}
+        </button>
+      </span>
+      {extra}
+      <Said state={f.state} />
+    </form>
+  );
 }
 
 function Said({ state }: { state: RoleResult }) {
@@ -70,10 +119,6 @@ export function TeamList({
   roleMatrix: Record<string, Permission[]>;
   grants: Record<string, Partial<Record<Permission, boolean>>>;
 }) {
-  const [roleState, roleAction, rolePending] = useActionState<RoleResult, FormData>(
-    setRoleAction,
-    null,
-  );
   const [removeState, removeFormAction] = useActionState<RoleResult, FormData>(
     removeAction,
     null,
@@ -94,7 +139,6 @@ export function TeamList({
 
   return (
     <>
-      <Said state={roleState} />
       <Said state={removeState} />
 
       <ul className="tm">
@@ -131,39 +175,22 @@ export function TeamList({
                   do, and ending their access. Stacked rather than side by
                   side, right-aligned together, so the second never reads as
                   one more option in the first. */}
-              <form action={roleAction} className="tm-actions">
-                <input type="hidden" name="schoolUserId" value={id} />
-                <input type="hidden" name="who" value={who} />
-                <span className="tm-set-row">
-                  <label className="sr-only" htmlFor={`role-${id}`}>
-                    Role for {who}
-                  </label>
-                  <select
-                    id={`role-${id}`}
-                    name="role"
-                    defaultValue={role}
-                    disabled={rolePending}
-                  >
-                    {Object.entries(ROLE_TITLE).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className="btn btn-quiet" disabled={rolePending}>
-                    Change
-                  </button>
-                </span>
-                {!isMe && (
-                  <button
-                    type="button"
-                    className="tm-drop"
-                    onClick={() => setRemoving(removing === id ? null : id)}
-                  >
-                    {removing === id ? "Keep them" : "Remove"}
-                  </button>
-                )}
-              </form>
+              <RoleControl
+                id={id}
+                who={who}
+                role={role}
+                extra={
+                  !isMe && (
+                    <button
+                      type="button"
+                      className="tm-drop"
+                      onClick={() => setRemoving(removing === id ? null : id)}
+                    >
+                      {removing === id ? "Keep them" : "Remove"}
+                    </button>
+                  )
+                }
+              />
 
               <span className="tm-grants readout">
                 <span className="dot" aria-hidden="true" />

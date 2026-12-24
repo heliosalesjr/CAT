@@ -47,7 +47,10 @@ export function Permissions({
         </p>
       )}
 
-      <ul>
+      {/* Keyed on what is saved: an uncontrolled select ignores a new
+          `defaultValue` once mounted, so after a save these kept showing the
+          old answers. A new key makes them start again from the new ones. */}
+      <ul key={JSON.stringify(deltas) + fromRole.join(",")}>
         {order.map((p) => {
           const inherited = fromRole.includes(p);
           const delta = deltas[p];

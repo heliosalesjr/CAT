@@ -345,6 +345,12 @@
   border: 1px solid var(--color-navy-3); background: var(--color-paper);
   color: var(--color-navy);
 }
+.ppl-row-admin .ppl-flash {
+  grid-column: 1 / -1; font-size: 13px; color: var(--color-navy-2);
+  animation: ppl-flash-in 260ms var(--ease-out);
+}
+.ppl-row-admin .ppl-flash[data-bad] { color: #b3261e; }
+@keyframes ppl-flash-in { from { opacity: 0; transform: translateY(-3px); } }
 .ppl-row-admin .ppl-grants { grid-column: 1 / -1; color: var(--color-navy-3); }
 .ppl-row-admin .chip { align-self: flex-start; margin-top: 4px; }
 
