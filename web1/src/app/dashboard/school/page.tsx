@@ -157,6 +157,9 @@ export default async function SchoolDashboard({
             got.
           </p>
           <StageLegend />
+          <Link className="dash-head-link" href="/dashboard/school/postings">
+            All roles <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
         {postings.length === 0 ? (
           <p className="queue-clear">
