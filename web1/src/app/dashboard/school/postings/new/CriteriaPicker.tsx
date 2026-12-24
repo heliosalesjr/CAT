@@ -27,11 +27,13 @@ export type CriterionOption = {
 export function CriteriaPicker({
   options,
   problem,
+  initial,
 }: {
   options: CriterionOption[];
   problem?: string;
+  initial?: string[];
 }) {
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>(initial ?? []);
 
   const weights = criterionWeights(chosen.length);
   const byId = new Map(options.map((o) => [o.id, o]));

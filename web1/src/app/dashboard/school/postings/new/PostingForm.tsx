@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { createPostingAction, type PostingState } from "./actions";
+import { updatePostingAction } from "../[id]/edit/actions";
 import { CriteriaPicker, type CriterionOption } from "./CriteriaPicker";
 import {
   CURRICULA,
@@ -11,6 +12,7 @@ import {
   GRADE_LEVELS,
   LIKELIHOODS,
   ROLE_FAMILIES,
+  type PostingDraft,
 } from "@/lib/posting-fields";
 
 type Option = { id: string; label: string };
@@ -31,6 +33,8 @@ export function PostingForm({
   canPublish,
   rankingAllowed,
   campuses,
+  postingId,
+  initial,
 }: {
   criteria: CriterionOption[];
   subjectOptions: Option[];
@@ -39,16 +43,22 @@ export function PostingForm({
   rankingAllowed: boolean;
   /** Open campuses, the default first. One of them means no question. */
   campuses: { id: string; name: string; city: string | null }[];
+  /** Present when editing a saved draft; absent when opening a new role. */
+  postingId?: string;
+  initial?: PostingDraft;
 }) {
+  const d = initial;
+  const editing = Boolean(postingId);
   const [state, action, pending] = useActionState<PostingState, FormData>(
-    createPostingAction,
+    editing ? updatePostingAction : createPostingAction,
     null,
   );
-  const [roleFamily, setRoleFamily] = useState("teacher");
-  const [housing, setHousing] = useState<"none" | "provided" | "stipend">("none");
+  const [, startTransition] = useTransition();
+  const [roleFamily, setRoleFamily] = useState<string>(d?.roleFamily ?? "teacher");
+  const [housing, setHousing] = useState<"none" | "provided" | "stipend">(d?.housing ?? "none");
   // Names for one role. The first row is the title above; these are the
   // others it should also be found under.
-  const [alternates, setAlternates] = useState<string[]>([]);
+  const [alternates, setAlternates] = useState<string[]>(d?.alternateTitles ?? []);
 
   const problem = (field: string) =>
     state && "problems" in state
@@ -59,7 +69,20 @@ export function PostingForm({
   const support = roleFamily === "support_staff";
 
   return (
-    <form action={action} className="np">
+    // Submitted by hand rather than through `<form action>`: React clears an
+    // action form's fields when the action returns, so a refusal ("a teaching
+    // role needs a subject") wiped everything the person had just typed. This
+    // sends the same FormData — the pressed button included — and leaves the
+    // form as it was.
+    <form
+      className="np"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => action(fd));
+      }}
+    >
+      {postingId && <input type="hidden" name="postingId" value={postingId} />}
       <section className="dash-section">
         <div className="dash-head">
           <h2>What the role is</h2>
@@ -67,7 +90,7 @@ export function PostingForm({
 
         <label className="su-field" data-bad={problem("title") || undefined}>
           <span>Title</span>
-          <input name="title" required maxLength={200} placeholder="DP Chemistry Teacher" />
+          <input name="title" required maxLength={200} placeholder="DP Chemistry Teacher" defaultValue={d?.title} />
           {problem("title") && <span className="su-bad">{problem("title")}</span>}
           <span className="su-hint">
             The one the role is advertised under. If it is known by another
@@ -149,6 +172,7 @@ export function PostingForm({
               : "Leave empty if this role does not teach."
           }
           options={subjectOptions}
+          initial={d?.subjects}
           problem={problem("subjects")}
           filterable
         />
@@ -159,6 +183,7 @@ export function PostingForm({
             label={support ? "Specialism" : "Specialism, if any"}
             hint="Counselling, learning support, library, nursing, admissions."
             options={specialismOptions}
+            initial={d?.specialisms}
             problem={problem("specialisms")}
           />
         )}
@@ -171,7 +196,7 @@ export function PostingForm({
           <span>Campus</span>
           {campuses.length > 1 ? (
             <>
-              <select name="campusId" defaultValue={campuses[0]?.id ?? ""}>
+              <select name="campusId" defaultValue={d?.campusId ?? campuses[0]?.id ?? ""}>
                 {campuses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.city && c.city !== c.name ? `${c.name} — ${c.city}` : c.name}
@@ -204,7 +229,7 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field">
             <span>Division</span>
-            <select name="division" defaultValue="">
+            <select name="division" defaultValue={d?.division ?? ""}>
               <option value="">Not specified</option>
               {DIVISIONS.map((d) => (
                 <option key={d.value} value={d.value}>{d.label}</option>
@@ -213,7 +238,7 @@ export function PostingForm({
           </label>
           <label className="su-field">
             <span>Academic year</span>
-            <input name="academicYear" placeholder="2027-2028" maxLength={20} />
+            <input name="academicYear" placeholder="2027-2028" maxLength={20} defaultValue={d?.academicYear ?? ""} />
           </label>
         </div>
 
@@ -221,6 +246,7 @@ export function PostingForm({
           name="gradeLevels"
           label="Grade levels"
           options={GRADE_LEVELS.map((g) => ({ id: g.value, label: g.label }))}
+          initial={d?.gradeLevels}
           problem={problem("gradeLevels")}
         />
         <Choices
@@ -228,6 +254,7 @@ export function PostingForm({
           label="Curricula required"
           hint="Schools filter hard on this, and so does the ranking."
           options={CURRICULA.map((c) => ({ id: c.value, label: c.label }))}
+          initial={d?.curriculumRequired}
           problem={problem("curriculumRequired")}
         />
       </section>
@@ -240,7 +267,7 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field">
             <span>Employment</span>
-            <select name="employmentType" defaultValue="full_time">
+            <select name="employmentType" defaultValue={d?.employmentType ?? "full_time"}>
               {EMPLOYMENT_TYPES.map((e) => (
                 <option key={e.value} value={e.value}>{e.label}</option>
               ))}
@@ -248,7 +275,7 @@ export function PostingForm({
           </label>
           <label className="su-field">
             <span>How certain is it?</span>
-            <select name="likelihood" defaultValue="definite">
+            <select name="likelihood" defaultValue={d?.likelihood ?? "definite"}>
               {LIKELIHOODS.map((l) => (
                 <option key={l.value} value={l.value}>{l.label} — {l.blurb}</option>
               ))}
@@ -259,29 +286,29 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field" data-bad={problem("applyByDate") || undefined}>
             <span>Applications close</span>
-            <input type="date" name="applyByDate" />
+            <input type="date" name="applyByDate" defaultValue={d?.applyByDate ?? ""} />
             {problem("applyByDate") && <span className="su-bad">{problem("applyByDate")}</span>}
           </label>
           <label className="su-field">
             <span>Starts</span>
-            <input type="date" name="startDate" />
+            <input type="date" name="startDate" defaultValue={d?.startDate ?? ""} />
           </label>
         </div>
 
         <div className="su-fields two">
           <label className="su-field">
             <span>Openings</span>
-            <input type="number" name="openingsAvailable" min={1} defaultValue={1} />
+            <input type="number" name="openingsAvailable" min={1} defaultValue={d?.openingsAvailable ?? 1} />
           </label>
           <label className="su-field">
             <span>Contract length, years</span>
-            <input type="number" name="contractLengthYears" min={1} placeholder="2" />
+            <input type="number" name="contractLengthYears" min={1} placeholder="2" defaultValue={d?.contractLengthYears ?? ""} />
           </label>
         </div>
 
         <label className="su-field">
           <span>Minimum years of experience</span>
-          <input type="number" name="minYearsExperience" min={0} defaultValue={0} />
+          <input type="number" name="minYearsExperience" min={0} defaultValue={d?.minYearsExperience ?? 0} />
           <span className="su-hint">
             A filter, not a ranking criterion. Set it low unless it is genuinely
             a bar.
@@ -290,7 +317,7 @@ export function PostingForm({
 
         <label className="su-field">
           <span>Nationalities you cannot hire</span>
-          <input name="excludedNationalities" placeholder="Separate with commas" />
+          <input name="excludedNationalities" placeholder="Separate with commas" defaultValue={d?.excludedNationalities.join(", ") ?? ""} />
           <span className="su-hint">
             Work-permit reasons only. Candidates are told before they apply,
             rather than rejected silently afterwards.
@@ -298,7 +325,7 @@ export function PostingForm({
         </label>
 
         <label className="pf-bool">
-          <input type="checkbox" name="coverLetterRequired" />
+          <input type="checkbox" name="coverLetterRequired" defaultChecked={d?.coverLetterRequired} />
           <span>Require a cover letter</span>
         </label>
       </section>
@@ -312,12 +339,12 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field">
             <span>Gross salary from, USD</span>
-            <input type="number" name="salaryMinUsd" min={0} />
+            <input type="number" name="salaryMinUsd" min={0} defaultValue={d?.salaryMinUsd ?? ""} />
             <span className="su-hint">Before tax, which is what a school quotes.</span>
           </label>
           <label className="su-field" data-bad={problem("salaryMaxUsd") || undefined}>
             <span>to</span>
-            <input type="number" name="salaryMaxUsd" min={0} />
+            <input type="number" name="salaryMaxUsd" min={0} defaultValue={d?.salaryMaxUsd ?? ""} />
             {problem("salaryMaxUsd") && <span className="su-bad">{problem("salaryMaxUsd")}</span>}
           </label>
         </div>
@@ -329,14 +356,14 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field">
             <span>Net salary from, USD</span>
-            <input type="number" name="salaryNetMinUsd" min={0} />
+            <input type="number" name="salaryNetMinUsd" min={0} defaultValue={d?.salaryNetMinUsd ?? ""} />
             <span className="su-hint">
               Take-home, after local tax. This is the figure candidates compare.
             </span>
           </label>
           <label className="su-field" data-bad={problem("salaryNetMaxUsd") || undefined}>
             <span>to</span>
-            <input type="number" name="salaryNetMaxUsd" min={0} />
+            <input type="number" name="salaryNetMaxUsd" min={0} defaultValue={d?.salaryNetMaxUsd ?? ""} />
             {problem("salaryNetMaxUsd") && (
               <span className="su-bad">{problem("salaryNetMaxUsd")}</span>
             )}
@@ -368,7 +395,7 @@ export function PostingForm({
         {housing === "stipend" && (
           <label className="su-field" data-bad={problem("housingStipendUsd") || undefined}>
             <span>Housing allowance, USD a month</span>
-            <input type="number" name="housingStipendUsd" min={0} />
+            <input type="number" name="housingStipendUsd" min={0} defaultValue={d?.housingStipendUsd ?? ""} />
             {problem("housingStipendUsd") && (
               <span className="su-bad">{problem("housingStipendUsd")}</span>
             )}
@@ -381,7 +408,7 @@ export function PostingForm({
 
         <label className="su-field">
           <span>Dependents whose tuition is covered</span>
-          <input type="number" name="dependentTuitionCovered" min={0} defaultValue={0} />
+          <input type="number" name="dependentTuitionCovered" min={0} defaultValue={d?.dependentTuitionCovered ?? 0} />
           <span className="su-hint">
             A number, not a yes. Candidates compare it against their own
             dependents.
@@ -399,13 +426,13 @@ export function PostingForm({
           </p>
         </div>
 
-        <CriteriaPicker options={criteria} problem={problem("rankingCriteria")} />
+        <CriteriaPicker options={criteria} initial={d?.rankingCriteria} problem={problem("rankingCriteria")} />
 
         <label className="pf-bool" style={{ marginTop: 14 }}>
           <input
             type="checkbox"
             name="aiRankingEnabled"
-            defaultChecked={rankingAllowed}
+            defaultChecked={rankingAllowed && (d ? d.aiRankingEnabled : true)}
             disabled={!rankingAllowed}
           />
           <span>
@@ -441,7 +468,7 @@ export function PostingForm({
           {pending ? "Working…" : "Publish the role"}
         </button>
         <button className="btn btn-quiet" type="submit" name="status" value="draft" disabled={pending}>
-          Save as a draft
+          {editing ? "Save changes" : "Save as a draft"}
         </button>
         <span className="readout">
           {canPublish
@@ -460,6 +487,7 @@ function Choices({
   options,
   problem,
   filterable,
+  initial,
 }: {
   name: string;
   label: string;
@@ -467,15 +495,26 @@ function Choices({
   options: Option[];
   problem?: string;
   filterable?: boolean;
+  initial?: string[];
 }) {
   const [filter, setFilter] = useState("");
+  // Held here, and sent as hidden inputs, rather than left to the checkboxes
+  // themselves: a filtered-out checkbox leaves the DOM, and a checkbox that is
+  // not in the DOM is not submitted — so filtering "chem" used to silently
+  // un-pick every other subject that was ticked.
+  const [selected, setSelected] = useState<string[]>(initial ?? []);
   const shown = filter
     ? options.filter((o) => o.label.toLowerCase().includes(filter.toLowerCase()))
     : options;
+  const toggle = (id: string) =>
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
     <div className="su-field" data-bad={problem || undefined}>
       <span>{label}</span>
+      {selected.map((id) => (
+        <input key={`v-${id}`} type="hidden" name={name} value={id} />
+      ))}
       {filterable && options.length > 12 && (
         <input
           className="pf-filter"
@@ -488,7 +527,7 @@ function Choices({
       <span className="pf-group" role="group" aria-label={label}>
         {shown.map((o) => (
           <label key={o.id} className="pf-opt">
-            <input type="checkbox" name={name} value={o.id} />
+            <input type="checkbox" checked={selected.includes(o.id)} onChange={() => toggle(o.id)} />
             <span>{o.label}</span>
           </label>
         ))}

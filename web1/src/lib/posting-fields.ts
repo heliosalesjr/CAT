@@ -122,6 +122,41 @@ export type PostingInput = {
   campusId: string | null;
 };
 
+/**
+ * A saved role, as the form wants it back: plain strings and numbers, so it
+ * crosses from the server page to the client form without a Date in sight.
+ */
+export type PostingDraft = {
+  title: string;
+  alternateTitles: string[];
+  roleFamily: RoleFamily;
+  subjects: string[];
+  specialisms: string[];
+  campusId: string | null;
+  division: string | null;
+  academicYear: string | null;
+  gradeLevels: string[];
+  curriculumRequired: string[];
+  employmentType: EmploymentType;
+  likelihood: Likelihood;
+  applyByDate: string | null;
+  startDate: string | null;
+  openingsAvailable: number;
+  contractLengthYears: number | null;
+  minYearsExperience: number;
+  excludedNationalities: string[];
+  coverLetterRequired: boolean;
+  salaryMinUsd: number | null;
+  salaryMaxUsd: number | null;
+  salaryNetMinUsd: number | null;
+  salaryNetMaxUsd: number | null;
+  housing: "none" | "provided" | "stipend";
+  housingStipendUsd: number | null;
+  dependentTuitionCovered: number;
+  rankingCriteria: string[];
+  aiRankingEnabled: boolean;
+};
+
 export type ParsedPosting =
   | { ok: true; input: PostingInput }
   | { ok: false; problems: PostingProblem[] };
@@ -301,7 +336,18 @@ export function parsePostingForm(form: FormData): ParsedPosting {
       contractLengthYears,
       openingsAvailable,
       minYearsExperience,
-      excludedNationalities: list("excludedNationalities"),
+      // One text box, "separate with commas": each comma is a nationality.
+      // getAll() alone returned the whole string as a single entry.
+      excludedNationalities: [
+        ...new Set(
+          form
+            .getAll("excludedNationalities")
+            .filter((v): v is string => typeof v === "string")
+            .flatMap((v) => v.split(","))
+            .map((v) => v.trim())
+            .filter(Boolean),
+        ),
+      ],
       coverLetterRequired: form.get("coverLetterRequired") === "on",
       salaryMinUsd,
       salaryMaxUsd,

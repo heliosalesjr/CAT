@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { setPostingStatus } from "@/lib/db/postings";
+import { duplicatePosting, setPostingStatus } from "@/lib/db/postings";
 import { said } from "@/lib/db/said";
 import { currentActor } from "@/lib/session";
 
@@ -42,4 +42,29 @@ export async function setStatusAction(_prev: RoleState, form: FormData): Promise
   redirect(
     `/dashboard/school/postings?tab=${TAB_FOR[to]}&moved=${encodeURIComponent(postingId)}&to=${to}&answered=${answered}`,
   );
+}
+
+/**
+ * A new draft from an existing role. The copy itself — what carries across,
+ * what deliberately does not, who may — is `duplicate_posting` (0037). This
+ * lands you in the draft's editor, because a copy is only useful once it has
+ * been read and changed.
+ */
+export async function duplicateAction(_prev: RoleState, form: FormData): Promise<RoleState> {
+  const actor = await currentActor();
+  if (!actor) return { error: "You are signed out. Sign in and try again." };
+  if (actor.type !== "school_user") return { error: "Only a school user can open a role." };
+
+  const postingId = String(form.get("postingId") ?? "");
+  if (!postingId) return { error: "Which role?" };
+
+  let id: string;
+  try {
+    id = await duplicatePosting(actor.id, postingId);
+  } catch (err) {
+    return { error: said(err) };
+  }
+
+  revalidatePath("/dashboard/school/postings");
+  redirect(`/dashboard/school/postings/${encodeURIComponent(id)}/edit?copied=1`);
 }

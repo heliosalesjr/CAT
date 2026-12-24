@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { setStatusAction, type RoleState } from "./actions";
+import Link from "next/link";
+import { duplicateAction, setStatusAction, type RoleState } from "./actions";
 
 type Item = { to: "posted" | "on_hold" | "closed" | "archived" | "draft"; label: string; hint?: string };
 
@@ -34,6 +35,7 @@ export function RoleMenu({
   postingId: string; title: string; status: string; openCount: number; canPost: boolean;
 }) {
   const [state, action, pending] = useActionState<RoleState, FormData>(setStatusAction, null);
+  const [dupState, dupAction, dupPending] = useActionState<RoleState, FormData>(duplicateAction, null);
   const [confirming, setConfirming] = useState(false);
   const ref = useRef<HTMLDetailsElement>(null);
   const items = ITEMS[status] ?? [];
@@ -55,7 +57,7 @@ export function RoleMenu({
     };
   }, []);
 
-  if (!canPost || items.length === 0) return null;
+  if (!canPost) return null;
 
   return (
     <details className="rmenu" ref={ref} onToggle={() => setConfirming(false)}>
@@ -66,7 +68,13 @@ export function RoleMenu({
       </summary>
       <div className="rmenu-pop" role="menu">
         {!confirming ? (
-          items.map((it) => {
+          <>
+          {status === "draft" && (
+            <Link role="menuitem" className="rmenu-item" href={`/dashboard/school/postings/${postingId}/edit`}>
+              Edit and publish
+            </Link>
+          )}
+          {items.map((it) => {
             if (it.to === "closed") {
               return (
                 <button key={it.to} type="button" role="menuitem" className="rmenu-item"
@@ -85,7 +93,15 @@ export function RoleMenu({
                 </button>
               </form>
             );
-          })
+          })}
+          <form action={dupAction}>
+            <input type="hidden" name="postingId" value={postingId} />
+            <button type="submit" role="menuitem" className="rmenu-item" disabled={dupPending}>
+              {dupPending ? "Copying…" : "Duplicate as a new draft"}
+              <span className="rmenu-hint">A copy to edit. Dates are left blank.</span>
+            </button>
+          </form>
+          </>
         ) : (
           <form action={action} className="rmenu-confirm">
             <input type="hidden" name="postingId" value={postingId} />
@@ -106,7 +122,7 @@ export function RoleMenu({
             </div>
           </form>
         )}
-        {state && <p className="rmenu-err" role="alert">{state.error}</p>}
+        {(state ?? dupState) && <p className="rmenu-err" role="alert">{(state ?? dupState)!.error}</p>}
       </div>
     </details>
   );

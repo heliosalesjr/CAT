@@ -76,6 +76,71 @@ export async function setPostingStatus(
   ]);
 }
 
+/**
+ * Rewrites a DRAFT. Only a draft: a role that has been live has candidates
+ * reading it, and changing what it says under them is a different feature.
+ * The `status = 'draft'` and the school are in the WHERE, so a posting that is
+ * not an editable draft of this school simply matches nothing.
+ *
+ * Choosing "publish" flips the status in the same statement, which is where
+ * the verified-school trigger (0021) gets its say.
+ */
+export async function updateDraftPosting(input: {
+  id: string;
+  schoolId: string;
+  updatedById: string;
+  aiRankingEnabled: boolean;
+  posting: PostingInput;
+}): Promise<Posting | null> {
+  const p = input.posting;
+  const rows = await query<JobPostingsRow>(
+    `UPDATE job_postings SET
+       title = $3, role_family = $4, subjects = $5, specialisms = $6,
+       division = $7, grade_levels = $8, curriculum_required = $9,
+       employment_type = $10, academic_year = $11, status = $12,
+       likelihood = $13, apply_by_date = $14, start_date = $15,
+       contract_length_years = $16, openings_available = $17,
+       min_years_experience = $18, excluded_nationalities = $19,
+       cover_letter_required = $20, salary_min_usd = $21, salary_max_usd = $22,
+       salary_net_min_usd = $23, salary_net_max_usd = $24, housing = $25,
+       housing_stipend_usd = $26, dependent_tuition_covered = $27,
+       alternate_titles = $28, ranking_criteria = $29, ai_ranking_enabled = $30,
+       campus_id = COALESCE($31, campus_id),
+       ranking_criteria_updated_by_id = $32,
+       posted_at = CASE WHEN $12 = 'posted'::job_posting_status THEN now() ELSE posted_at END
+     WHERE id = $1 AND school_id = $2 AND status = 'draft' AND deleted_at IS NULL
+     RETURNING *`,
+    [
+      input.id, input.schoolId, p.title, p.roleFamily, p.subjects, p.specialisms,
+      p.division, p.gradeLevels, p.curriculumRequired, p.employmentType,
+      p.academicYear, p.status, p.likelihood, p.applyByDate, p.startDate,
+      p.contractLengthYears, p.openingsAvailable, p.minYearsExperience,
+      p.excludedNationalities, p.coverLetterRequired, p.salaryMinUsd, p.salaryMaxUsd,
+      p.salaryNetMinUsd, p.salaryNetMaxUsd, p.housing, p.housingStipendUsd,
+      p.dependentTuitionCovered, p.alternateTitles, p.rankingCriteria,
+      input.aiRankingEnabled, p.campusId, input.updatedById,
+    ],
+  );
+  if (rows[0] && p.status === "posted") {
+    await query(
+      `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id,
+                              school_id, before, after)
+       VALUES ('school_user', $1, 'posting.status_changed', 'job_posting', $2, $3,
+               '{"status":"draft"}'::jsonb, '{"status":"posted"}'::jsonb)`,
+      [input.updatedById, input.id, input.schoolId],
+    );
+  }
+  return rows[0] ?? null;
+}
+
+/** A new draft from an existing role (0037). Returns the new id. */
+export async function duplicatePosting(
+  actorSchoolUserId: string,
+  postingId: string,
+): Promise<string> {
+  return scalar<string>(`SELECT duplicate_posting($1, $2)`, [actorSchoolUserId, postingId]);
+}
+
 export async function postingById(id: string): Promise<Posting | null> {
   const rows = await query<JobPostingsRow>(
     `SELECT * FROM job_postings WHERE id = $1 AND deleted_at IS NULL`,
