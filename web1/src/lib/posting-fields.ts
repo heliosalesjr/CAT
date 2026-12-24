@@ -161,6 +161,10 @@ export type PostingDraft = {
 
 /** The fields progress reads: a saved role, whichever shape carries them. */
 export type DraftFields = {
+  roleFamily: string;
+  subjects: string[];
+  specialisms: string[];
+  rankingCriteria: string[];
   gradeLevels: string[];
   curriculumRequired: string[];
   division: string | null;
@@ -179,23 +183,36 @@ export type DraftProgress = {
   percent: number;
   /** What is still empty, heaviest first, in the words the form uses. */
   missing: string[];
+  /** What stops it being published: the strict rules in `parsePostingForm`. */
+  blocking: string[];
 };
 
 /**
- * How much of a draft is written. Not whether it can be published — that is
- * the parser's rules plus a verified school, and a saved draft has already
- * passed the first. This is how much a candidate will have to go on.
+ * How much of a draft is written, and what stops it going live.
  *
- * The title, the kind of post, its subject and the ranking criteria are not
- * itemised: a draft cannot be saved without them, so they are the floor (four
- * of fourteen points) rather than something to nag about. The salary range
- * counts double because it is the field a candidate filters on first.
- * Housing, tuition, openings and minimum experience are not counted at all:
- * their empty value is a real answer ("none", 0), so an untouched one is not a
- * gap.
+ * Two different questions. `blocking` is the publish rules, the same ones
+ * `parsePostingForm` applies when somebody presses Publish: a teaching role
+ * needs a subject, a support role a specialism, and every role three to five
+ * ranking criteria. `percent` is how much a candidate will have to go on.
+ *
+ * A draft can be saved with only a title (0038), so the title and the kind of
+ * post are the floor (two points) and everything else is earned. The salary
+ * range counts double because it is what a candidate filters on first. Housing,
+ * tuition, openings and minimum experience are not counted: their empty value
+ * is a real answer ("none", 0), so an untouched one is not a gap.
  */
 export function draftProgress(d: DraftFields): DraftProgress {
+  const needsSubject = d.roleFamily === "teacher" || d.roleFamily === "support_staff";
+  const hasSubject =
+    d.roleFamily === "support_staff"
+      ? d.specialisms.length > 0 || d.subjects.length > 0
+      : d.subjects.length > 0;
+  const subjectLabel = d.roleFamily === "support_staff" ? "A specialism" : "A subject";
+  const criteriaOk = d.rankingCriteria.length >= MIN_CRITERIA;
+
   const items: { label: string; weight: number; done: boolean }[] = [
+    ...(needsSubject ? [{ label: subjectLabel, weight: 2, done: hasSubject }] : []),
+    { label: "Ranking criteria", weight: 2, done: criteriaOk },
     { label: "Salary range", weight: 2, done: d.salaryMinUsd != null || d.salaryMaxUsd != null },
     { label: "Applications close", weight: 1, done: !!d.applyByDate },
     { label: "Start date", weight: 1, done: !!d.startDate },
@@ -206,12 +223,16 @@ export function draftProgress(d: DraftFields): DraftProgress {
     { label: "Academic year", weight: 1, done: !!d.academicYear },
     { label: "Division", weight: 1, done: !!d.division },
   ];
-  const FLOOR = 4;
+  const FLOOR = 2;
   const total = FLOOR + items.reduce((n, i) => n + i.weight, 0);
   const got = FLOOR + items.filter((i) => i.done).reduce((n, i) => n + i.weight, 0);
   return {
     percent: Math.round((got / total) * 100),
     missing: items.filter((i) => !i.done).map((i) => i.label),
+    blocking: [
+      ...(needsSubject && !hasSubject ? [subjectLabel.toLowerCase()] : []),
+      ...(!criteriaOk ? ["three or more ranking criteria"] : []),
+    ],
   };
 }
 
@@ -236,6 +257,11 @@ export function parsePostingForm(form: FormData): ParsedPosting {
   const str = (name: string) => String(form.get(name) ?? "").trim();
   const list = (name: string) =>
     [...new Set(form.getAll(name).filter((v): v is string => typeof v === "string" && v !== ""))];
+
+  // Publishing is the strict path; saving a draft asks for a title and for
+  // everything written to be well formed, and nothing else. A draft is allowed
+  // to be unfinished — that is what it is for (0038).
+  const publishing = str("status") === "posted";
 
   const title = str("title");
   if (!title) problems.push({ field: "title", message: "is required" });
@@ -322,22 +348,27 @@ export function parsePostingForm(form: FormData): ParsedPosting {
   }
 
   const rankingCriteria = list("rankingCriteria");
-  if (rankingCriteria.length < MIN_CRITERIA || rankingCriteria.length > MAX_CRITERIA) {
+  if (rankingCriteria.length > MAX_CRITERIA) {
     problems.push({
       field: "rankingCriteria",
-      message: `pick between ${MIN_CRITERIA} and ${MAX_CRITERIA}, in the order that matters to you`,
+      message: `pick at most ${MAX_CRITERIA}`,
+    });
+  } else if (publishing && rankingCriteria.length < MIN_CRITERIA) {
+    problems.push({
+      field: "rankingCriteria",
+      message: `pick between ${MIN_CRITERIA} and ${MAX_CRITERIA} to publish, in the order that matters to you`,
     });
   }
 
   const subjects = list("subjects");
   const specialisms = list("specialisms");
-  if (roleFamily === "support_staff" && !specialisms.length && !subjects.length) {
+  if (publishing && roleFamily === "support_staff" && !specialisms.length && !subjects.length) {
     problems.push({
       field: "specialisms",
       message: "a student-support role needs a specialism, or nobody can be matched to it",
     });
   }
-  if (roleFamily === "teacher" && !subjects.length) {
+  if (publishing && roleFamily === "teacher" && !subjects.length) {
     problems.push({ field: "subjects", message: "a teaching role needs at least one subject" });
   }
 
@@ -368,7 +399,7 @@ export function parsePostingForm(form: FormData): ParsedPosting {
     problems.push({ field: "likelihood", message: "is not a likelihood" });
   }
 
-  const status = str("status") === "posted" ? "posted" : "draft";
+  const status = publishing ? "posted" : "draft";
   const openingsAvailable = whole("openingsAvailable", "Openings", 1, 1) ?? 1;
   const minYearsExperience = whole("minYearsExperience", "Minimum experience", 0, 0) ?? 0;
   const contractLengthYears = whole("contractLengthYears", "The contract length", 1, null);

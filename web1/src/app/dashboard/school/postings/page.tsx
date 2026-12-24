@@ -219,7 +219,7 @@ function Row({ p, tab, canPost }: { p: ListedPosting; tab: TabId; canPost: boole
  * 100, so a green bar means there is nothing left to suggest.
  */
 function DraftBar({ p }: { p: ListedPosting }) {
-  const { percent, missing } = draftProgress(p);
+  const { percent, missing, blocking } = draftProgress(p);
   const next = missing.slice(0, 2).join(", ");
   const more = missing.length - 2;
   return (
@@ -233,6 +233,11 @@ function DraftBar({ p }: { p: ListedPosting }) {
           ? " filled in — nothing left to add"
           : ` filled in · add ${next}${more > 0 ? ` and ${more} more` : ""}`}
       </span>
+      {blocking.length > 0 && (
+        <span className="chip chip-caution dbar-block">
+          Needs {blocking.join(" and ")} to publish
+        </span>
+      )}
     </span>
   );
 }

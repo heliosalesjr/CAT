@@ -137,6 +137,39 @@ function parseEnumArrays(): Promise<void> {
 
 type Row = Record<string, unknown>;
 
+/**
+ * The two ways a pool says "I could not get you a connection in time": the
+ * wait for a free one ran out, or opening a new one did. Both are raised
+ * BEFORE the statement leaves this process, which is the only reason a retry
+ * is safe for a write as well as a read — nothing was sent, so nothing can
+ * have happened twice. "Connection terminated unexpectedly" is deliberately
+ * not here: that one can arrive mid-statement.
+ */
+const NEVER_SENT = [
+  "timeout exceeded when trying to connect",
+  "Connection terminated due to connection timeout",
+];
+
+/**
+ * Neon's free tier suspends its compute when idle, and the first request after
+ * a break opens a cold pool of connections against a database that is still
+ * waking, several at once. Occasionally that outlasts `connectionTimeoutMillis`
+ * and the page dies with a stack trace for something that was fine two seconds
+ * later. One more try gets a second window, by which time the compute is up;
+ * a second failure is a real outage and is reported as one.
+ */
+async function poolQuery<R extends pg.QueryResultRow = pg.QueryResultRow>(
+  text: string,
+  params: readonly unknown[],
+): Promise<pg.QueryResult<R>> {
+  try {
+    return await pool.query<R>(text, params as unknown[]);
+  } catch (err) {
+    if (!(err instanceof Error) || !NEVER_SENT.some((m) => err.message.includes(m))) throw err;
+    return await pool.query<R>(text, params as unknown[]);
+  }
+}
+
 /** Called by everything that actually talks to the database. */
 function assertConfigured(): void {
   if (!url) {
@@ -167,7 +200,7 @@ export async function query<R extends Row>(
 ): Promise<Camelize<R>[]> {
   assertConfigured();
   await parseEnumArrays();
-  const result = await pool.query<R>(text, params as unknown[]);
+  const result = await poolQuery<R>(text, params);
   return result.rows.map(camelize);
 }
 
@@ -199,7 +232,7 @@ export async function maybeOne<R extends Row>(
 export async function scalar<T>(text: string, params: readonly unknown[] = []): Promise<T> {
   assertConfigured();
   await parseEnumArrays();
-  const result = await pool.query(text, params as unknown[]);
+  const result = await poolQuery(text, params);
   if (result.rows.length !== 1) {
     throw new Error(`expected exactly 1 row, got ${result.rows.length}`);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { createPostingAction, type PostingState } from "./actions";
 import { updatePostingAction } from "../[id]/edit/actions";
 import { CriteriaPicker, type CriterionOption } from "./CriteriaPicker";
@@ -16,6 +16,19 @@ import {
 } from "@/lib/posting-fields";
 
 type Option = { id: string; label: string };
+
+/** A field's name as the person reads it, for the list of what needs fixing. */
+const FIELD_LABEL: Record<string, string> = {
+  title: "Title", roleFamily: "Kind of post", subjects: "Subjects", specialisms: "Specialism",
+  division: "Division", gradeLevels: "Grade levels", curriculumRequired: "Curricula",
+  employmentType: "Employment", likelihood: "How certain", applyByDate: "Applications close",
+  startDate: "Starts", openingsAvailable: "Openings", contractLengthYears: "Contract length",
+  minYearsExperience: "Minimum experience", salaryMinUsd: "Gross salary from",
+  salaryMaxUsd: "Gross salary to", salaryNetMinUsd: "Net salary from",
+  salaryNetMaxUsd: "Net salary to", housingStipendUsd: "Housing allowance",
+  dependentTuitionCovered: "Tuition covered", rankingCriteria: "Ranking criteria",
+  alternateTitles: "Also known as",
+};
 
 /**
  * One role, in four parts: what it is, who it is for, what it pays, and how
@@ -59,6 +72,14 @@ export function PostingForm({
   // Names for one role. The first row is the title above; these are the
   // others it should also be found under.
   const [alternates, setAlternates] = useState<string[]>(d?.alternateTitles ?? []);
+
+  // A refusal is announced where the eye already is — the buttons the person
+  // just pressed, at the bottom of a long form — rather than as notes scattered
+  // up the page that they have to go and find.
+  const noteRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state) noteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [state]);
 
   const problem = (field: string) =>
     state && "problems" in state
@@ -446,15 +467,26 @@ export function PostingForm({
         </span>
       </section>
 
-      {state && "error" in state && (
-        <p className="note" data-bad role="alert">{state.error}</p>
-      )}
-      {state && "problems" in state && (
-        <p className="note" data-bad role="alert">
-          {state.problems.length} field{state.problems.length > 1 ? "s need" : " needs"} a
-          fix — see the notes above.
-        </p>
-      )}
+      <div ref={noteRef}>
+        {state && "error" in state && (
+          <p className="note" data-bad role="alert">{state.error}</p>
+        )}
+        {state && "problems" in state && (
+          <div className="note" data-bad role="alert">
+            <strong>
+              {state.problems.length === 1 ? "One thing needs" : `${state.problems.length} things need`}{" "}
+              a fix before this can be saved:
+            </strong>
+            <ul className="np-problems">
+              {state.problems.map((p) => (
+                <li key={p.field + p.message}>
+                  <b>{FIELD_LABEL[p.field] ?? p.field}</b> {p.message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
 
       <section className="dash-section pf-save">
         <button
@@ -472,8 +504,8 @@ export function PostingForm({
         </button>
         <span className="readout">
           {canPublish
-            ? "Published roles are visible to candidates straight away."
-            : "Drafts only until the school is verified."}
+            ? "Published roles are visible to candidates straight away. A draft only needs a title."
+            : "Drafts only until the school is verified. A draft only needs a title."}
         </span>
       </section>
     </form>
