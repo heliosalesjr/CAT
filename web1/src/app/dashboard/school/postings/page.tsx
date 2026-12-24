@@ -7,6 +7,7 @@ import { postingsForList, type ListedPosting } from "@/lib/db/postings";
 import type { SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
+import { draftProgress } from "@/lib/posting-fields";
 import { RoleMenu } from "./RoleMenu";
 
 export const metadata: Metadata = { title: "Your roles — Class Act Talent" };
@@ -175,7 +176,10 @@ function Row({ p, tab, canPost }: { p: ListedPosting; tab: TabId; canPost: boole
         </span>
 
         {tab === "drafts" ? (
-          <span className="lrow-meta">Saved {day(p.updatedAt)} · nobody outside your school can see it</span>
+          <>
+            <span className="lrow-meta">Saved {day(p.updatedAt)} · nobody outside your school can see it</span>
+            <DraftBar p={p} />
+          </>
         ) : tab === "archive" ? (
           <span className="lrow-meta">
             {p.postedAt ? `Ran ${day(p.postedAt)} – ${day(p.closedAt ?? p.updatedAt)}` : `Closed ${day(p.closedAt ?? p.updatedAt)}`}
@@ -206,5 +210,29 @@ function Row({ p, tab, canPost }: { p: ListedPosting; tab: TabId; canPost: boole
                   openCount={p.openCount} canPost={canPost} />
       </span>
     </li>
+  );
+}
+
+/**
+ * How far along a draft is, and the next things to add. The bar is the same
+ * one the shortlist uses (and grows the same way); it turns green only at
+ * 100, so a green bar means there is nothing left to suggest.
+ */
+function DraftBar({ p }: { p: ListedPosting }) {
+  const { percent, missing } = draftProgress(p);
+  const next = missing.slice(0, 2).join(", ");
+  const more = missing.length - 2;
+  return (
+    <span className="dbar" data-done={percent === 100 || undefined}>
+      <span className="bar" data-grow role="img" aria-label={`Draft ${percent}% filled in`}>
+        <span style={{ width: `${percent}%` }} />
+      </span>
+      <span className="readout">
+        <b className="num">{percent}%</b>
+        {missing.length === 0
+          ? " filled in — nothing left to add"
+          : ` filled in · add ${next}${more > 0 ? ` and ${more} more` : ""}`}
+      </span>
+    </span>
   );
 }

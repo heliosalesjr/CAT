@@ -2168,3 +2168,13 @@
 @media (prefers-reduced-motion: reduce) {
   .rtab, .rtab::after, .rmenu-pop { transition: none; animation: none; }
 }
+
+/* ---- draft progress -------------------------------------------------- */
+
+.dbar { display: flex; align-items: center; gap: 12px; margin-top: 8px; max-width: 34rem; }
+.dbar .bar { flex: 0 0 120px; width: 120px; height: 6px; }
+.dbar .bar > span { background: var(--stage-screening); transition: width 420ms var(--ease-out); }
+.dbar[data-done] .bar > span { background: var(--positive); }
+.dbar .readout { text-transform: none; letter-spacing: .02em; font-size: 12px; color: var(--ink-subtle); }
+.dbar .readout b { color: var(--ink); font-weight: 700; }
+@media (max-width: 620px) { .dbar { flex-wrap: wrap; gap: 6px 12px; } }

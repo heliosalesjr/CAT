@@ -157,6 +157,64 @@ export type PostingDraft = {
   aiRankingEnabled: boolean;
 };
 
+/* ------------------------------------------------------------- how far along */
+
+/** The fields progress reads: a saved role, whichever shape carries them. */
+export type DraftFields = {
+  gradeLevels: string[];
+  curriculumRequired: string[];
+  division: string | null;
+  academicYear: string | null;
+  applyByDate: string | null;
+  startDate: string | null;
+  contractLengthYears: number | null;
+  salaryMinUsd: number | null;
+  salaryMaxUsd: number | null;
+  salaryNetMinUsd: number | null;
+  salaryNetMaxUsd: number | null;
+};
+
+export type DraftProgress = {
+  /** 0–100. */
+  percent: number;
+  /** What is still empty, heaviest first, in the words the form uses. */
+  missing: string[];
+};
+
+/**
+ * How much of a draft is written. Not whether it can be published — that is
+ * the parser's rules plus a verified school, and a saved draft has already
+ * passed the first. This is how much a candidate will have to go on.
+ *
+ * The title, the kind of post, its subject and the ranking criteria are not
+ * itemised: a draft cannot be saved without them, so they are the floor (four
+ * of fourteen points) rather than something to nag about. The salary range
+ * counts double because it is the field a candidate filters on first.
+ * Housing, tuition, openings and minimum experience are not counted at all:
+ * their empty value is a real answer ("none", 0), so an untouched one is not a
+ * gap.
+ */
+export function draftProgress(d: DraftFields): DraftProgress {
+  const items: { label: string; weight: number; done: boolean }[] = [
+    { label: "Salary range", weight: 2, done: d.salaryMinUsd != null || d.salaryMaxUsd != null },
+    { label: "Applications close", weight: 1, done: !!d.applyByDate },
+    { label: "Start date", weight: 1, done: !!d.startDate },
+    { label: "Curricula", weight: 1, done: d.curriculumRequired.length > 0 },
+    { label: "Grade levels", weight: 1, done: d.gradeLevels.length > 0 },
+    { label: "Contract length", weight: 1, done: d.contractLengthYears != null },
+    { label: "Take-home pay", weight: 1, done: d.salaryNetMinUsd != null || d.salaryNetMaxUsd != null },
+    { label: "Academic year", weight: 1, done: !!d.academicYear },
+    { label: "Division", weight: 1, done: !!d.division },
+  ];
+  const FLOOR = 4;
+  const total = FLOOR + items.reduce((n, i) => n + i.weight, 0);
+  const got = FLOOR + items.filter((i) => i.done).reduce((n, i) => n + i.weight, 0);
+  return {
+    percent: Math.round((got / total) * 100),
+    missing: items.filter((i) => !i.done).map((i) => i.label),
+  };
+}
+
 export type ParsedPosting =
   | { ok: true; input: PostingInput }
   | { ok: false; problems: PostingProblem[] };
