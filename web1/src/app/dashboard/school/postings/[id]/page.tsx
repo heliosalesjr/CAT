@@ -5,7 +5,7 @@ import { schoolUserHas } from "@/lib/db/actors";
 import { campusesAt } from "@/lib/db/school-profile";
 import { MoveCampus } from "./MoveCampus";
 import { applicationsForPosting, type PostingApplication } from "@/lib/db/applications";
-import { postingById } from "@/lib/db/postings";
+import { postingById, postingHistory } from "@/lib/db/postings";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { Pipeline } from "./Pipeline";
@@ -13,6 +13,14 @@ import { STAGE_LABEL } from "@/lib/vocabulary";
 
 export const metadata: Metadata = { title: "Pipeline — Class Act Talent" };
 export const dynamic = "force-dynamic";
+
+/** "26 Dec 2026" — the day, in the reader's language of months, not a timestamp. */
+function niceDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso.slice(0, 10)
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
 
 const STATUS_WORD: Record<string, string> = {
   posted: "Live",
@@ -42,11 +50,12 @@ export default async function PostingPage({
   // them nothing about whether it exists.
   if (!posting || posting.schoolId !== actor.schoolId) notFound();
 
-  const [rows, canMove, canPost, campuses] = await Promise.all([
+  const [rows, canMove, canPost, campuses, history] = await Promise.all([
     applicationsForPosting(id),
     schoolUserHas(actor.id, "move_stage"),
     schoolUserHas(actor.id, "post_jobs"),
     campusesAt(actor.schoolId),
+    postingHistory(id),
   ]);
 
   const owed = rows.filter((r) => r.schoolOwesResponse).length;
@@ -72,10 +81,17 @@ export default async function PostingPage({
             {posting.aiRankingEnabled ? "ordering on" : "ordering off"}
             {posting.applyByDate && ` · closes ${posting.applyByDate}`}
           </span>
-          {canPost && (posting.status === "posted" || posting.status === "on_hold") && (
-            <Link href={`/dashboard/school/postings/${id}/edit`} className="dash-head-link">
-              Edit this role &rarr;
-            </Link>
+          {history && (
+            <span className="readout pf-history">
+              Created {niceDate(history.createdAt)}
+              {history.createdBy && <> by {history.createdBy}</>}
+              {history.editedAt && (
+                <>
+                  {" · "}Last edited {niceDate(history.editedAt)}
+                  {history.editedBy && <> by {history.editedBy}</>}
+                </>
+              )}
+            </span>
           )}
           {saved && <p className="note" role="status">Changes saved. Candidates see them now.</p>}
           <MoveCampus
@@ -89,6 +105,13 @@ export default async function PostingPage({
             }))}
           />
         </div>
+        {canPost && (posting.status === "posted" || posting.status === "on_hold" || posting.status === "draft") && (
+          <div className="dash-top-acts">
+            <Link href={`/dashboard/school/postings/${id}/edit`} className="btn btn-quiet">
+              {posting.status === "draft" ? "Edit and publish" : "Edit this role"}
+            </Link>
+          </div>
+        )}
       </header>
 
       {rows.length > 0 && (

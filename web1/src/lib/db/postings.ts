@@ -143,6 +143,42 @@ export const ELIGIBILITY_FIELDS = [
   "employmentType", "minYearsExperience", "excludedNationalities", "coverLetterRequired",
 ] as const;
 
+export type PostingHistory = {
+  createdAt: string;
+  createdBy: string | null;
+  editedAt: string | null;
+  editedBy: string | null;
+};
+
+/**
+ * Who wrote a role and who last changed it, for the line under its title.
+ * "Edited" comes from the audit log (0011 and `updateLivePosting`), so it is
+ * only shown when somebody is on record for it.
+ */
+export async function postingHistory(postingId: string): Promise<PostingHistory | null> {
+  const rows = await query<{
+    created_at: string; created_by: string | null;
+    edited_at: string | null; edited_by: string | null;
+  }>(
+    `SELECT to_char(p.created_at, 'YYYY-MM-DD"T"HH24:MI:SSOF') AS created_at,
+            nullif(btrim(concat_ws(' ', cu.first_name, cu.last_name)), '') AS created_by,
+            to_char(e.at, 'YYYY-MM-DD"T"HH24:MI:SSOF') AS edited_at,
+            nullif(btrim(concat_ws(' ', eu.first_name, eu.last_name)), '') AS edited_by
+     FROM job_postings p
+     LEFT JOIN school_users cu ON cu.id = p.created_by_id
+     LEFT JOIN LATERAL (
+       SELECT actor_id, at FROM audit_log
+       WHERE entity_type = 'job_posting' AND entity_id = p.id
+         AND action = 'job_posting.edited'
+       ORDER BY at DESC LIMIT 1
+     ) e ON true
+     LEFT JOIN school_users eu ON eu.id = e.actor_id
+     WHERE p.id = $1`,
+    [postingId],
+  );
+  return rows[0] ?? null;
+}
+
 /** Everybody who has ever applied, in any stage. */
 export async function applicationCountFor(postingId: string): Promise<number> {
   return scalar<number>(`SELECT count(*)::int FROM applications WHERE job_posting_id = $1`, [postingId]);
