@@ -2188,3 +2188,10 @@
 .np-lockset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .np-lockset:disabled, .np-fieldset:disabled { opacity: 0.55; cursor: not-allowed; }
 .np-lockset:disabled *, .np-fieldset:disabled * { cursor: not-allowed; }
+
+/* A checkbox with its explanation underneath, the explanation lined up with
+   the label's text rather than with the box. */
+.pf-bool-block { display: flex; flex-direction: column; gap: 6px; margin-top: 18px;
+                 padding: 14px 16px; border: 1px solid var(--rule); background: var(--surface-raised, var(--surface)); }
+.pf-bool-block .pf-bool { font-weight: 600; }
+.pf-bool-block .su-hint { padding-left: 26px; max-width: 60ch; }

@@ -458,7 +458,8 @@ export function PostingForm({
         <fieldset className="np-lockset" disabled={live ? !live.canEditCriteria : false}>
         <CriteriaPicker options={criteria} initial={d?.rankingCriteria} problem={problem("rankingCriteria")} />
 
-        <label className="pf-bool" style={{ marginTop: 14 }}>
+        <div className="pf-bool-block">
+        <label className="pf-bool">
           <input
             type="checkbox"
             name="aiRankingEnabled"
@@ -474,6 +475,7 @@ export function PostingForm({
           With this off, candidates arrive in the order they applied. The
           criteria are still stored, so turning it on later needs no edit.
         </span>
+        </div>
         </fieldset>
       </section>
 
