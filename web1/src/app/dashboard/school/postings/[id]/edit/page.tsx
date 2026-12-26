@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { schoolUserHas } from "@/lib/db/actors";
 import { practiceOptions } from "@/lib/db/candidates";
 import { campusesAt } from "@/lib/db/school-profile";
-import { criteriaCatalog, planAllowsRanking, postingById } from "@/lib/db/postings";
+import { applicationCountFor, criteriaCatalog, planAllowsRanking, postingById } from "@/lib/db/postings";
 import { one } from "@/lib/db/client";
 import type { SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
@@ -12,7 +12,7 @@ import { signInPath } from "@/lib/next-path";
 import type { PostingDraft } from "@/lib/posting-fields";
 import { PostingForm } from "../../new/PostingForm";
 
-export const metadata: Metadata = { title: "Edit a draft — Class Act Talent" };
+export const metadata: Metadata = { title: "Edit a role — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
 export default async function EditPostingPage({
@@ -28,11 +28,12 @@ export default async function EditPostingPage({
 
   const posting = await postingById(id);
   if (!posting || posting.schoolId !== actor.schoolId) notFound();
-  // Only a draft is editable. Anything else has a pipeline, or had one, and
-  // is read there.
-  if (posting.status !== "draft") redirect(`/dashboard/school/postings/${id}`);
+  // A draft is editable in full; a live or paused role within limits (below).
+  // Closed and archived roles are history and are read in their pipeline.
+  const live = posting.status === "posted" || posting.status === "on_hold";
+  if (posting.status !== "draft" && !live) redirect(`/dashboard/school/postings/${id}`);
 
-  const [school, mayPost, criteria, subjects, specialisms, rankingAllowed, campuses] =
+  const [school, mayPost, criteria, subjects, specialisms, rankingAllowed, campuses, applied, mayRank] =
     await Promise.all([
       one<SchoolsRow>(`SELECT * FROM schools WHERE id = $1`, [actor.schoolId]),
       schoolUserHas(actor.id, "post_jobs"),
@@ -41,6 +42,8 @@ export default async function EditPostingPage({
       practiceOptions("specialism"),
       planAllowsRanking(actor.schoolId),
       campusesAt(actor.schoolId),
+      live ? applicationCountFor(id) : Promise.resolve(0),
+      schoolUserHas(actor.id, "edit_ranking_criteria"),
     ]);
   if (!mayPost) redirect("/dashboard/school/postings/new"); // says why
 
@@ -80,10 +83,13 @@ export default async function EditPostingPage({
     <main className="dash-wrap">
       <header className="dash-top">
         <div className="dash-ident">
-          <Link href="/dashboard/school/postings?tab=drafts" className="readout pf-back">
-            &larr; Back to your drafts
+          <Link
+            href={live ? `/dashboard/school/postings/${id}` : "/dashboard/school/postings?tab=drafts"}
+            className="readout pf-back"
+          >
+            &larr; {live ? "Back to the pipeline" : "Back to your drafts"}
           </Link>
-          <h1>Edit a draft</h1>
+          <h1>{live ? "Edit this role" : "Edit a draft"}</h1>
           <span className="readout">{school.name}</span>
         </div>
       </header>
@@ -95,7 +101,22 @@ export default async function EditPostingPage({
           itself. Check the academic year too.
         </p>
       )}
-      {!verified && (
+      {live && (
+        <p className="note" style={{ marginBottom: 20 }}>
+          This role is {posting.status === "posted" ? "live" : "paused"}, so
+          changes show to candidates as soon as you save.
+          {applied > 0 && (
+            <>
+              {" "}{applied} {applied === 1 ? "person has" : "people have"} applied, so what
+              decides who can apply — kind of post, subjects, grades, curricula,
+              employment, minimum experience, nationalities and the cover letter —
+              is locked. Pay, dates, openings and the text can still change.
+            </>
+          )}
+          {!mayRank && " Your role cannot change how candidates are ranked."}
+        </p>
+      )}
+      {!verified && !live && (
         <p className="note" style={{ marginBottom: 20 }}>
           {school.name} is still waiting on us to verify it, so this role can
           be saved but <strong>not published</strong> yet.
@@ -115,6 +136,7 @@ export default async function EditPostingPage({
         subjectOptions={subjects.map((o) => ({ id: o.id, label: o.label }))}
         specialismOptions={specialisms.map((o) => ({ id: o.id, label: o.label }))}
         canPublish={verified}
+        live={live ? { lockEligibility: applied > 0, canEditCriteria: mayRank } : undefined}
         rankingAllowed={rankingAllowed}
         campuses={campuses.map((c) => ({
           id: String(c.id),

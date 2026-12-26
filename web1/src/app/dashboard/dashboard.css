@@ -2182,3 +2182,9 @@
 .dbar-block { text-transform: none; letter-spacing: .02em; font-size: 11.5px; font-weight: 600; }
 .np-problems { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 .np-problems b { color: var(--ink); }
+
+/* A group of fields that cannot change on a live role: dimmed, not hidden,
+   so the person can still read what it says. */
+.np-lockset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.np-lockset:disabled, .np-fieldset:disabled { opacity: 0.55; cursor: not-allowed; }
+.np-lockset:disabled *, .np-fieldset:disabled * { cursor: not-allowed; }

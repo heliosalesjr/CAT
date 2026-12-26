@@ -74,6 +74,11 @@ export function RoleMenu({
               Edit and publish
             </Link>
           )}
+          {(status === "posted" || status === "on_hold") && (
+            <Link role="menuitem" className="rmenu-item" href={`/dashboard/school/postings/${postingId}/edit`}>
+              Edit this role
+            </Link>
+          )}
           {items.map((it) => {
             if (it.to === "closed") {
               return (

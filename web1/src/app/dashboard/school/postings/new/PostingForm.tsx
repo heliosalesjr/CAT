@@ -48,6 +48,7 @@ export function PostingForm({
   campuses,
   postingId,
   initial,
+  live,
 }: {
   criteria: CriterionOption[];
   subjectOptions: Option[];
@@ -59,8 +60,11 @@ export function PostingForm({
   /** Present when editing a saved draft; absent when opening a new role. */
   postingId?: string;
   initial?: PostingDraft;
+  /** Present when the role is already visible to candidates. */
+  live?: { lockEligibility: boolean; canEditCriteria: boolean };
 }) {
   const d = initial;
+  const lock = Boolean(live?.lockEligibility);
   const editing = Boolean(postingId);
   const [state, action, pending] = useActionState<PostingState, FormData>(
     editing ? updatePostingAction : createPostingAction,
@@ -162,7 +166,7 @@ export function PostingForm({
           )}
         </div>
 
-        <fieldset className="np-fieldset">
+        <fieldset className="np-fieldset" disabled={lock}>
           <legend className="su-field"><span>Kind of post</span></legend>
           <div className="su-families">
             {ROLE_FAMILIES.map((r) => (
@@ -193,6 +197,7 @@ export function PostingForm({
               : "Leave empty if this role does not teach."
           }
           options={subjectOptions}
+          disabled={lock}
           initial={d?.subjects}
           problem={problem("subjects")}
           filterable
@@ -204,6 +209,7 @@ export function PostingForm({
             label={support ? "Specialism" : "Specialism, if any"}
             hint="Counselling, learning support, library, nursing, admissions."
             options={specialismOptions}
+            disabled={lock}
             initial={d?.specialisms}
             problem={problem("specialisms")}
           />
@@ -267,6 +273,7 @@ export function PostingForm({
           name="gradeLevels"
           label="Grade levels"
           options={GRADE_LEVELS.map((g) => ({ id: g.value, label: g.label }))}
+          disabled={lock}
           initial={d?.gradeLevels}
           problem={problem("gradeLevels")}
         />
@@ -275,6 +282,7 @@ export function PostingForm({
           label="Curricula required"
           hint="Schools filter hard on this, and so does the ranking."
           options={CURRICULA.map((c) => ({ id: c.value, label: c.label }))}
+          disabled={lock}
           initial={d?.curriculumRequired}
           problem={problem("curriculumRequired")}
         />
@@ -288,7 +296,7 @@ export function PostingForm({
         <div className="su-fields two">
           <label className="su-field">
             <span>Employment</span>
-            <select name="employmentType" defaultValue={d?.employmentType ?? "full_time"}>
+            <select name="employmentType" disabled={lock} defaultValue={d?.employmentType ?? "full_time"}>
               {EMPLOYMENT_TYPES.map((e) => (
                 <option key={e.value} value={e.value}>{e.label}</option>
               ))}
@@ -329,7 +337,7 @@ export function PostingForm({
 
         <label className="su-field">
           <span>Minimum years of experience</span>
-          <input type="number" name="minYearsExperience" min={0} defaultValue={d?.minYearsExperience ?? 0} />
+          <input type="number" name="minYearsExperience" disabled={lock} min={0} defaultValue={d?.minYearsExperience ?? 0} />
           <span className="su-hint">
             A filter, not a ranking criterion. Set it low unless it is genuinely
             a bar.
@@ -338,7 +346,7 @@ export function PostingForm({
 
         <label className="su-field">
           <span>Nationalities you cannot hire</span>
-          <input name="excludedNationalities" placeholder="Separate with commas" defaultValue={d?.excludedNationalities.join(", ") ?? ""} />
+          <input name="excludedNationalities" disabled={lock} placeholder="Separate with commas" defaultValue={d?.excludedNationalities.join(", ") ?? ""} />
           <span className="su-hint">
             Work-permit reasons only. Candidates are told before they apply,
             rather than rejected silently afterwards.
@@ -346,7 +354,7 @@ export function PostingForm({
         </label>
 
         <label className="pf-bool">
-          <input type="checkbox" name="coverLetterRequired" defaultChecked={d?.coverLetterRequired} />
+          <input type="checkbox" name="coverLetterRequired" disabled={lock} defaultChecked={d?.coverLetterRequired} />
           <span>Require a cover letter</span>
         </label>
       </section>
@@ -447,6 +455,7 @@ export function PostingForm({
           </p>
         </div>
 
+        <fieldset className="np-lockset" disabled={live ? !live.canEditCriteria : false}>
         <CriteriaPicker options={criteria} initial={d?.rankingCriteria} problem={problem("rankingCriteria")} />
 
         <label className="pf-bool" style={{ marginTop: 14 }}>
@@ -465,6 +474,7 @@ export function PostingForm({
           With this off, candidates arrive in the order they applied. The
           criteria are still stored, so turning it on later needs no edit.
         </span>
+        </fieldset>
       </section>
 
       <div ref={noteRef}>
@@ -489,6 +499,11 @@ export function PostingForm({
       </div>
 
       <section className="dash-section pf-save">
+        {live ? (
+          <button className="btn btn-accent" type="submit" name="status" value="posted" disabled={pending}>
+            {pending ? "Saving…" : "Save changes"}
+          </button>
+        ) : (
         <button
           className="btn btn-accent"
           type="submit"
@@ -499,11 +514,14 @@ export function PostingForm({
         >
           {pending ? "Working…" : "Publish the role"}
         </button>
+        )}
+        {!live && (
         <button className="btn btn-quiet" type="submit" name="status" value="draft" disabled={pending}>
           {editing ? "Save changes" : "Save as a draft"}
         </button>
+        )}
         <span className="readout">
-          {canPublish
+          {live ? "Candidates see the change straight away." : canPublish
             ? "Published roles are visible to candidates straight away. A draft only needs a title."
             : "Drafts only until the school is verified. A draft only needs a title."}
         </span>
@@ -520,6 +538,7 @@ function Choices({
   problem,
   filterable,
   initial,
+  disabled,
 }: {
   name: string;
   label: string;
@@ -528,6 +547,7 @@ function Choices({
   problem?: string;
   filterable?: boolean;
   initial?: string[];
+  disabled?: boolean;
 }) {
   const [filter, setFilter] = useState("");
   // Held here, and sent as hidden inputs, rather than left to the checkboxes
@@ -542,7 +562,7 @@ function Choices({
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
-    <div className="su-field" data-bad={problem || undefined}>
+    <fieldset className="su-field np-lockset" data-bad={problem || undefined} disabled={disabled}>
       <span>{label}</span>
       {selected.map((id) => (
         <input key={`v-${id}`} type="hidden" name={name} value={id} />
@@ -565,6 +585,6 @@ function Choices({
         ))}
       </span>
       {problem ? <span className="su-bad">{problem}</span> : hint && <span className="su-hint">{hint}</span>}
-    </div>
+    </fieldset>
   );
 }

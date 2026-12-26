@@ -133,6 +133,86 @@ export async function updateDraftPosting(input: {
   return rows[0] ?? null;
 }
 
+/**
+ * Fields that decide who may apply or how they are read. Once anybody has
+ * applied they are fixed: changing "must hold IB" under a person who applied
+ * on the strength of it would be changing the rules of a game in progress.
+ */
+export const ELIGIBILITY_FIELDS = [
+  "roleFamily", "subjects", "specialisms", "gradeLevels", "curriculumRequired",
+  "employmentType", "minYearsExperience", "excludedNationalities", "coverLetterRequired",
+] as const;
+
+/** Everybody who has ever applied, in any stage. */
+export async function applicationCountFor(postingId: string): Promise<number> {
+  return scalar<number>(`SELECT count(*)::int FROM applications WHERE job_posting_id = $1`, [postingId]);
+}
+
+/**
+ * Saving changes to a role that is live or paused. Status is not touched —
+ * Pause and Close have their own door — and `posted_at` stays, so it does not
+ * jump back to the top of the candidates' list. What changed is written to
+ * the audit log by name, before and after.
+ */
+export async function updateLivePosting(input: {
+  before: Posting;
+  schoolId: string;
+  updatedById: string;
+  aiRankingEnabled: boolean;
+  posting: PostingInput;
+}): Promise<Posting | null> {
+  const p = input.posting;
+  const id = input.before.id;
+  const rows = await query<JobPostingsRow>(
+    `UPDATE job_postings SET
+       title = $3, role_family = $4, subjects = $5, specialisms = $6,
+       division = $7, grade_levels = $8, curriculum_required = $9,
+       employment_type = $10, academic_year = $11,
+       likelihood = $12, apply_by_date = $13, start_date = $14,
+       contract_length_years = $15, openings_available = $16,
+       min_years_experience = $17, excluded_nationalities = $18,
+       cover_letter_required = $19, salary_min_usd = $20, salary_max_usd = $21,
+       salary_net_min_usd = $22, salary_net_max_usd = $23, housing = $24,
+       housing_stipend_usd = $25, dependent_tuition_covered = $26,
+       alternate_titles = $27, ranking_criteria = $28, ai_ranking_enabled = $29,
+       campus_id = COALESCE($30, campus_id),
+       ranking_criteria_updated_by_id = $31
+     WHERE id = $1 AND school_id = $2 AND status IN ('posted','on_hold') AND deleted_at IS NULL
+     RETURNING *`,
+    [
+      id, input.schoolId, p.title, p.roleFamily, p.subjects, p.specialisms,
+      p.division, p.gradeLevels, p.curriculumRequired, p.employmentType,
+      p.academicYear, p.likelihood, p.applyByDate, p.startDate,
+      p.contractLengthYears, p.openingsAvailable, p.minYearsExperience,
+      p.excludedNationalities, p.coverLetterRequired, p.salaryMinUsd, p.salaryMaxUsd,
+      p.salaryNetMinUsd, p.salaryNetMaxUsd, p.housing, p.housingStipendUsd,
+      p.dependentTuitionCovered, p.alternateTitles, p.rankingCriteria,
+      input.aiRankingEnabled, p.campusId, input.updatedById,
+    ],
+  );
+  const after = rows[0];
+  if (!after) return null;
+
+  const was: Record<string, unknown> = {};
+  const now: Record<string, unknown> = {};
+  for (const k of Object.keys(after) as (keyof Posting)[]) {
+    if (["updatedAt", "previousRankingCriteria", "rankingCriteriaUpdatedAt", "rankingCriteriaUpdatedById"].includes(k)) continue;
+    if (JSON.stringify(input.before[k]) !== JSON.stringify(after[k])) {
+      was[k] = input.before[k];
+      now[k] = after[k];
+    }
+  }
+  if (Object.keys(now).length > 0) {
+    await query(
+      `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id,
+                              school_id, before, after)
+       VALUES ('school_user', $1, 'job_posting.edited', 'job_posting', $2, $3, $4::jsonb, $5::jsonb)`,
+      [input.updatedById, id, input.schoolId, JSON.stringify(was), JSON.stringify(now)],
+    );
+  }
+  return after;
+}
+
 /** A new draft from an existing role (0037). Returns the new id. */
 export async function duplicatePosting(
   actorSchoolUserId: string,

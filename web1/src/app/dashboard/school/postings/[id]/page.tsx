@@ -27,8 +27,10 @@ const ORDER = ["applied", "screening", "interview", "offer", "hired"] as const;
 
 export default async function PostingPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/school/postings/[id]">) {
   const { id } = await params;
+  const { saved } = (await searchParams) as { saved?: string };
 
   const actor = await currentActor();
   if (!actor) redirect(signInPath(`/dashboard/school/postings/${id}`));
@@ -70,6 +72,12 @@ export default async function PostingPage({
             {posting.aiRankingEnabled ? "ordering on" : "ordering off"}
             {posting.applyByDate && ` · closes ${posting.applyByDate}`}
           </span>
+          {canPost && (posting.status === "posted" || posting.status === "on_hold") && (
+            <Link href={`/dashboard/school/postings/${id}/edit`} className="dash-head-link">
+              Edit this role &rarr;
+            </Link>
+          )}
+          {saved && <p className="note" role="status">Changes saved. Candidates see them now.</p>}
           <MoveCampus
             postingId={String(posting.id)}
             campusId={posting.campusId}
