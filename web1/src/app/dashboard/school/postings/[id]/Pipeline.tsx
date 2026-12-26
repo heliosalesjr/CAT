@@ -46,15 +46,18 @@ export function Pipeline({
   canMove,
   postingId,
   ranking,
+  canEdit,
 }: {
   rows: Row[];
   canMove: boolean;
   postingId: string;
   /** Whether the school asked for candidates to be ordered by the criteria. */
   ranking: boolean;
+  /** Whether the role can still be edited, and by this person. */
+  canEdit: boolean;
 }) {
-  const [view, setView] = useState<"groups" | "one">("groups");
   const [sort, setSort] = useState<"score" | "date">("score");
+  const [explain, setExplain] = useState(false);
   const [state, action, pending] = useActionState<MoveState, FormData>(moveStageAction, null);
   const [ending, setEnding] = useState<string | null>(null);
 
@@ -70,17 +73,11 @@ export function Pipeline({
   }
 
   const byDate = [...rows].sort((a, b) => a.appliedAt.localeCompare(b.appliedAt));
-  const ranked = rows.filter((r) => r.rankable);
-  const waiting = rows.filter((r) => !r.rankable);
-  // One list, best first; those with no score keep their place at the end,
-  // in the order they applied — held out of the ordering, not dropped.
-  const oneList =
-    sort === "date"
-      ? byDate
-      : [
-          ...ranked,
-          ...byDate.filter((r) => !r.rankable),
-        ];
+  // Best match first: scored people by score (the server already ordered
+  // them), then everybody without a score in the order they applied — held
+  // out of the ordering, never dropped.
+  const best = [...rows.filter((r) => r.rankable), ...byDate.filter((r) => !r.rankable)];
+  const list = ranking && sort === "score" ? best : byDate;
   const shared = { action, pending, canMove, ending, setEnding, postingId };
 
   return (
@@ -93,93 +90,52 @@ export function Pipeline({
         </section>
       )}
 
-      {/* Ordering switched off: the honest list is the order they arrived in.
-          No scores, no groups — nothing here pretends to rank. */}
-      {!ranking && (
-        <section className="dash-section" aria-labelledby="by-date">
-          <div className="dash-head">
-            <h2 id="by-date">Everyone who applied</h2>
-            <p>
-              Ordering is off for this role, so candidates are listed in the
-              order they applied — the first to apply at the top.
-            </p>
-            <span className="readout">{rows.length}</span>
-          </div>
-          <Group rows={byDate} {...shared} showScore={false} />
-        </section>
-      )}
-
-      {ranking && (
-        <div className="pl-view" role="group" aria-label="How to list candidates">
-          <div className="seg">
-            <button type="button" data-on={view === "groups" || undefined}
-                    aria-pressed={view === "groups"} onClick={() => setView("groups")}>
-              Two lists
-            </button>
-            <button type="button" data-on={view === "one" || undefined}
-                    aria-pressed={view === "one"} onClick={() => setView("one")}>
-              One list
-            </button>
-          </div>
-          {view === "one" && (
-            <div className="seg">
-              <button type="button" data-on={sort === "score" || undefined}
-                      aria-pressed={sort === "score"} onClick={() => setSort("score")}>
-                Best match first
-              </button>
-              <button type="button" data-on={sort === "date" || undefined}
-                      aria-pressed={sort === "date"} onClick={() => setSort("date")}>
-                Earliest applicant first
-              </button>
-            </div>
-          )}
+      <section className="dash-section" aria-labelledby="all-cands">
+        <div className="dash-head">
+          <h2 id="all-cands">Everyone who applied</h2>
+          <span className="readout">{rows.length}</span>
         </div>
-      )}
 
-      {ranking && view === "one" && (
-        <section className="dash-section" aria-labelledby="all-in-one">
-          <div className="dash-head">
-            <h2 id="all-in-one">Everyone who applied</h2>
-            <p>
-              {sort === "score"
-                ? "Best match first. People without a score yet follow, in the order they applied — nobody is hidden."
-                : "In the order they applied, whatever their score."}
-            </p>
-            <span className="readout">{rows.length}</span>
+        <div className="pl-view" role="group" aria-label="Sort candidates">
+          <span className="readout">Sort by</span>
+          <div className="seg">
+            <button type="button" data-on={(ranking && sort === "score") || undefined}
+                    aria-pressed={ranking && sort === "score"}
+                    onClick={() => (ranking ? setSort("score") : setExplain(true))}>
+              Best match first
+            </button>
+            <button type="button" data-on={!(ranking && sort === "score") || undefined}
+                    aria-pressed={!(ranking && sort === "score")}
+                    onClick={() => { setSort("date"); setExplain(false); }}>
+              Earliest applicant first
+            </button>
           </div>
-          <Group rows={oneList} {...shared} showScore />
-        </section>
-      )}
+        </div>
 
-      {ranking && view === "groups" && ranked.length > 0 && (
-        <section className="dash-section" aria-labelledby="in-order">
-          <div className="dash-head">
-            <h2 id="in-order">In order</h2>
-            <p>
-              Ranking changes the order and nothing else — it never rejects,
-              filters or hides anybody. Everyone here has the same two buttons
-              whatever their score.
-            </p>
-            <span className="readout">{ranked.length}</span>
-          </div>
-          <Group rows={ranked} {...shared} showScore />
-        </section>
-      )}
+        {!ranking && explain && (
+          <p className="note pl-explain" role="status">
+            <strong>There is nothing to match on yet.</strong> Ordering is
+            switched off for this role, so candidates have no score and are
+            listed by when they applied. To see the best matches first, edit
+            the role, choose what matters most and turn on &ldquo;Order
+            candidates by these criteria&rdquo; — the platform will then score
+            everyone against it.{" "}
+            {canEdit && (
+              <Link href={`/dashboard/school/postings/${postingId}/edit`}>Edit this role &rarr;</Link>
+            )}
+          </p>
+        )}
 
-      {ranking && view === "groups" && waiting.length > 0 && (
-        <section className="dash-section" aria-labelledby="not-ordered">
-          <div className="dash-head">
-            <h2 id="not-ordered">Not yet ordered</h2>
-            <p>
-              These are not scored low — they are held out of the ordering
-              until there is something to order them by. Nobody is hidden, and
-              you can move any of them exactly as you would the rest.
-            </p>
-            <span className="readout">{waiting.length}</span>
-          </div>
-          <Group rows={waiting} {...shared} showScore />
-        </section>
-      )}
+        <p className="pl-sub">
+          {ranking && sort === "score"
+            ? "Best match first. People without a score follow, in the order they applied — nobody is hidden, and everyone has the same buttons whatever their score."
+            : ranking
+              ? "In the order they applied, whatever their score."
+              : "In the order they applied — the first to apply at the top."}
+        </p>
+
+        <Group rows={list} {...shared} showScore={ranking} />
+      </section>
     </>
   );
 }

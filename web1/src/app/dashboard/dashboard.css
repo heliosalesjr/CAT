@@ -2207,3 +2207,7 @@
 .seg button:hover { background: var(--surface-raised, var(--surface)); }
 .seg button[data-on] { background: var(--ink); color: var(--surface); }
 .seg button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.pl-view { padding-block: 0 4px; }
+.pl-sub { margin: 10px 0 16px; font-size: 13px; color: var(--ink-subtle); max-width: 62ch; }
+.pl-explain { margin-top: 14px; max-width: 62ch; }
+.pl-explain a { color: var(--ink); font-weight: 600; }

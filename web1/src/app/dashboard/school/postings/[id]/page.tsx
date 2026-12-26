@@ -158,6 +158,7 @@ export default async function PostingPage({
         canMove={canMove}
         postingId={id}
         ranking={posting.aiRankingEnabled}
+        canEdit={canPost && (posting.status === "posted" || posting.status === "on_hold")}
       />
     </main>
   );
