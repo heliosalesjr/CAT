@@ -42,6 +42,7 @@ export async function moveStageAction(_prev: MoveState, form: FormData): Promise
   }
 
   revalidatePath(`/dashboard/school/postings`);
+  revalidatePath(`/dashboard/school/candidates`, "layout");
   return { ok: `${who} is now at ${to.replace("_", " ")}.` };
 }
 

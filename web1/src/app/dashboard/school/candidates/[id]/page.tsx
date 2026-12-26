@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { candidateApplicationsAt, candidateForSchool } from "@/lib/db/applications";
 import { degreesFor } from "@/lib/db/candidates";
+import { schoolUserHas } from "@/lib/db/actors";
+import { StageActions } from "../../StageActions";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { stageLabel } from "@/lib/vocabulary";
@@ -45,7 +47,7 @@ export default async function CandidatePage({
     candidateApplicationsAt(actor.schoolId, id),
   ]);
   if (!c) notFound();
-  const degrees = await degreesFor(id);
+  const [degrees, canMove] = await Promise.all([degreesFor(id), schoolUserHas(actor.id, "move_stage")]);
 
   // Back to the pipeline they came from — but only one that is theirs to go
   // back to, so `?from=` cannot point the link somewhere else.
@@ -89,20 +91,21 @@ export default async function CandidatePage({
         <span className="label">Applications to your school</span>
         <div className="panel panel-rows" style={{ marginTop: 12 }}>
           {apps.map((a) => (
-            <Link
-              key={a.applicationId}
-              href={`/dashboard/school/postings/${a.postingId}`}
-              className="cand-app"
-            >
-              <span className="cand-app-title">{a.title}</span>
-              <span className="chip chip-stage" data-stage={a.stage}>
-                {stageLabel(a.stage)}
-              </span>
-              <span className="readout">
-                {a.aiRankScore != null ? `score ${a.aiRankScore}` : "unscored"} · applied{" "}
-                {a.appliedAt.toISOString().slice(0, 10)}
-              </span>
-            </Link>
+            <article key={a.applicationId} className="cand-app-row">
+              <Link href={`/dashboard/school/postings/${a.postingId}`} className="cand-app">
+                <span className="cand-app-title">{a.title}</span>
+                <span className="chip chip-stage" data-stage={a.stage}>
+                  {stageLabel(a.stage)}
+                </span>
+                <span className="readout">
+                  {a.aiRankScore != null ? `score ${a.aiRankScore}` : "unscored"} · applied{" "}
+                  {a.appliedAt.toISOString().slice(0, 10)}
+                </span>
+              </Link>
+              {canMove && (
+                <StageActions applicationId={a.applicationId} who={c.name} stage={a.stage} />
+              )}
+            </article>
           ))}
         </div>
       </section>

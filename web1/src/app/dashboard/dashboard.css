@@ -2211,3 +2211,7 @@
 .pl-sub { margin: 10px 0 16px; font-size: 13px; color: var(--ink-subtle); max-width: 62ch; }
 .pl-explain { margin-top: 14px; max-width: 62ch; }
 .pl-explain a { color: var(--ink); font-weight: 600; }
+
+/* An application on the candidate's profile: the row, then its two buttons. */
+.cand-app-row + .cand-app-row { border-top: 1px solid var(--rule); }
+.cand-app-row > .cand-act, .cand-app-row > .cand-closed { padding: 0 16px 14px; }

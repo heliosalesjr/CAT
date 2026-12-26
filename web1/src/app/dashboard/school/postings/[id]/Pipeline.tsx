@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { moveStageAction, type MoveState } from "./actions";
+import { useState } from "react";
 import { stageLabel } from "@/lib/vocabulary";
+import { StageActions } from "../../StageActions";
 
 type Row = {
   applicationId: string;
@@ -19,17 +19,6 @@ type Row = {
   schoolOwesResponse: boolean;
   /** ISO timestamp. */
   appliedAt: string;
-};
-
-/** One step forward, or out. 0005 refuses anything else. */
-const NEXT: Record<string, string | null> = {
-  applied: "screening",
-  screening: "interview",
-  interview: "offer",
-  offer: "hired",
-  hired: null,
-  rejected: null,
-  withdrawn: null,
 };
 
 /**
@@ -58,8 +47,6 @@ export function Pipeline({
 }) {
   const [sort, setSort] = useState<"score" | "date">("score");
   const [explain, setExplain] = useState(false);
-  const [state, action, pending] = useActionState<MoveState, FormData>(moveStageAction, null);
-  const [ending, setEnding] = useState<string | null>(null);
 
   if (!rows.length) {
     return (
@@ -78,18 +65,10 @@ export function Pipeline({
   // out of the ordering, never dropped.
   const best = [...rows.filter((r) => r.rankable), ...byDate.filter((r) => !r.rankable)];
   const list = ranking && sort === "score" ? best : byDate;
-  const shared = { action, pending, canMove, ending, setEnding, postingId };
+  const shared = { canMove, postingId };
 
   return (
     <>
-      {state && (
-        <section className="dash-section" style={{ paddingBottom: 0 }}>
-          <p className="note" data-bad={"ok" in state ? undefined : true} role="status">
-            {"ok" in state ? state.ok : state.error}
-          </p>
-        </section>
-      )}
-
       <section className="dash-section" aria-labelledby="all-cands">
         <div className="dash-head">
           <h2 id="all-cands">Everyone who applied</h2>
@@ -142,27 +121,18 @@ export function Pipeline({
 
 function Group({
   rows,
-  action,
-  pending,
   canMove,
-  ending,
-  setEnding,
   postingId,
   showScore,
 }: {
   showScore: boolean;
   postingId: string;
   rows: Row[];
-  action: (f: FormData) => void;
-  pending: boolean;
   canMove: boolean;
-  ending: string | null;
-  setEnding: (id: string | null) => void;
 }) {
   return (
     <div className="panel panel-rows">
       {rows.map((r, i) => {
-        const next = NEXT[r.stage];
         const closed = r.stage === "rejected" || r.stage === "withdrawn" || r.stage === "hired";
         const scored = r.rankable && r.aiRankScore !== null;
         return (
@@ -229,47 +199,10 @@ function Group({
               </dl>
             </div>
 
-            {canMove && !closed ? (
-              <div className="cand-act">
-                {next && (
-                  <form action={action}>
-                    <input type="hidden" name="applicationId" value={r.applicationId} />
-                    <input type="hidden" name="who" value={r.candidateName} />
-                    <input type="hidden" name="to" value={next} />
-                    <button className="btn btn-accent" type="submit" disabled={pending}>
-                      Move to {stageLabel(next).toLowerCase()}
-                    </button>
-                  </form>
-                )}
-                {ending === r.applicationId ? (
-                  <form action={action} className="cand-end">
-                    <input type="hidden" name="applicationId" value={r.applicationId} />
-                    <input type="hidden" name="who" value={r.candidateName} />
-                    <input type="hidden" name="to" value="rejected" />
-                    <input
-                      name="reason"
-                      placeholder="Why — they are told this"
-                      required
-                      autoFocus
-                    />
-                    <button className="btn btn-quiet" type="submit" disabled={pending}>
-                      Send it
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-quiet"
-                    onClick={() => setEnding(r.applicationId)}
-                  >
-                    End it
-                  </button>
-                )}
-              </div>
+            {canMove ? (
+              <StageActions applicationId={r.applicationId} who={r.candidateName} stage={r.stage} />
             ) : closed ? (
-              <p className="readout cand-closed">
-                Closed. A terminal stage is terminal.
-              </p>
+              <p className="readout cand-closed">Closed. A terminal stage is terminal.</p>
             ) : null}
           </article>
         );
