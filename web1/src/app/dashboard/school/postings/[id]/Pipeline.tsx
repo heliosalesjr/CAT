@@ -17,6 +17,8 @@ type Row = {
   notRankableReason: string | null;
   aiRankScore: number | null;
   schoolOwesResponse: boolean;
+  /** ISO timestamp. */
+  appliedAt: string;
 };
 
 /** One step forward, or out. 0005 refuses anything else. */
@@ -43,11 +45,16 @@ export function Pipeline({
   rows,
   canMove,
   postingId,
+  ranking,
 }: {
   rows: Row[];
   canMove: boolean;
   postingId: string;
+  /** Whether the school asked for candidates to be ordered by the criteria. */
+  ranking: boolean;
 }) {
+  const [view, setView] = useState<"groups" | "one">("groups");
+  const [sort, setSort] = useState<"score" | "date">("score");
   const [state, action, pending] = useActionState<MoveState, FormData>(moveStageAction, null);
   const [ending, setEnding] = useState<string | null>(null);
 
@@ -62,8 +69,18 @@ export function Pipeline({
     );
   }
 
+  const byDate = [...rows].sort((a, b) => a.appliedAt.localeCompare(b.appliedAt));
   const ranked = rows.filter((r) => r.rankable);
   const waiting = rows.filter((r) => !r.rankable);
+  // One list, best first; those with no score keep their place at the end,
+  // in the order they applied — held out of the ordering, not dropped.
+  const oneList =
+    sort === "date"
+      ? byDate
+      : [
+          ...ranked,
+          ...byDate.filter((r) => !r.rankable),
+        ];
   const shared = { action, pending, canMove, ending, setEnding, postingId };
 
   return (
@@ -76,7 +93,65 @@ export function Pipeline({
         </section>
       )}
 
-      {ranked.length > 0 && (
+      {/* Ordering switched off: the honest list is the order they arrived in.
+          No scores, no groups — nothing here pretends to rank. */}
+      {!ranking && (
+        <section className="dash-section" aria-labelledby="by-date">
+          <div className="dash-head">
+            <h2 id="by-date">Everyone who applied</h2>
+            <p>
+              Ordering is off for this role, so candidates are listed in the
+              order they applied — the first to apply at the top.
+            </p>
+            <span className="readout">{rows.length}</span>
+          </div>
+          <Group rows={byDate} {...shared} showScore={false} />
+        </section>
+      )}
+
+      {ranking && (
+        <div className="pl-view" role="group" aria-label="How to list candidates">
+          <div className="seg">
+            <button type="button" data-on={view === "groups" || undefined}
+                    aria-pressed={view === "groups"} onClick={() => setView("groups")}>
+              Two lists
+            </button>
+            <button type="button" data-on={view === "one" || undefined}
+                    aria-pressed={view === "one"} onClick={() => setView("one")}>
+              One list
+            </button>
+          </div>
+          {view === "one" && (
+            <div className="seg">
+              <button type="button" data-on={sort === "score" || undefined}
+                      aria-pressed={sort === "score"} onClick={() => setSort("score")}>
+                Best match first
+              </button>
+              <button type="button" data-on={sort === "date" || undefined}
+                      aria-pressed={sort === "date"} onClick={() => setSort("date")}>
+                Earliest applicant first
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {ranking && view === "one" && (
+        <section className="dash-section" aria-labelledby="all-in-one">
+          <div className="dash-head">
+            <h2 id="all-in-one">Everyone who applied</h2>
+            <p>
+              {sort === "score"
+                ? "Best match first. People without a score yet follow, in the order they applied — nobody is hidden."
+                : "In the order they applied, whatever their score."}
+            </p>
+            <span className="readout">{rows.length}</span>
+          </div>
+          <Group rows={oneList} {...shared} showScore />
+        </section>
+      )}
+
+      {ranking && view === "groups" && ranked.length > 0 && (
         <section className="dash-section" aria-labelledby="in-order">
           <div className="dash-head">
             <h2 id="in-order">In order</h2>
@@ -87,11 +162,11 @@ export function Pipeline({
             </p>
             <span className="readout">{ranked.length}</span>
           </div>
-          <Group rows={ranked} {...shared} />
+          <Group rows={ranked} {...shared} showScore />
         </section>
       )}
 
-      {waiting.length > 0 && (
+      {ranking && view === "groups" && waiting.length > 0 && (
         <section className="dash-section" aria-labelledby="not-ordered">
           <div className="dash-head">
             <h2 id="not-ordered">Not yet ordered</h2>
@@ -102,7 +177,7 @@ export function Pipeline({
             </p>
             <span className="readout">{waiting.length}</span>
           </div>
-          <Group rows={waiting} {...shared} />
+          <Group rows={waiting} {...shared} showScore />
         </section>
       )}
     </>
@@ -117,7 +192,9 @@ function Group({
   ending,
   setEnding,
   postingId,
+  showScore,
 }: {
+  showScore: boolean;
   postingId: string;
   rows: Row[];
   action: (f: FormData) => void;
@@ -128,7 +205,7 @@ function Group({
 }) {
   return (
     <div className="panel panel-rows">
-      {rows.map((r) => {
+      {rows.map((r, i) => {
         const next = NEXT[r.stage];
         const closed = r.stage === "rejected" || r.stage === "withdrawn" || r.stage === "hired";
         const scored = r.rankable && r.aiRankScore !== null;
@@ -136,10 +213,17 @@ function Group({
           <article key={r.applicationId} className="cand-row"
                    data-owed={r.schoolOwesResponse || undefined}
                    data-closed={closed || undefined}>
-            <span className="cand-score" data-unranked={scored ? undefined : true}>
-              <b>{scored ? r.aiRankScore : "—"}</b>
-              <span className="readout">{scored ? "score" : "unscored"}</span>
-            </span>
+            {showScore ? (
+              <span className="cand-score" data-unranked={scored ? undefined : true}>
+                <b>{scored ? r.aiRankScore : "—"}</b>
+                <span className="readout">{scored ? "score" : "unscored"}</span>
+              </span>
+            ) : (
+              <span className="cand-score" data-unranked>
+                <b>{i + 1}</b>
+                <span className="readout">applied</span>
+              </span>
+            )}
 
             <div className="cand-body">
               <span className="cand-who">
@@ -159,6 +243,10 @@ function Group({
               {r.headline && <p className="cand-headline">{r.headline}</p>}
 
               <dl className="cand-facts">
+                <div>
+                  <dt className="readout">Applied</dt>
+                  <dd className="num">{appliedOn(r.appliedAt)}</dd>
+                </div>
                 <div>
                   <dt className="readout">Experience</dt>
                   <dd className="num">{r.yearsExperience} years</dd>
@@ -232,4 +320,11 @@ function Group({
       })}
     </div>
   );
+}
+
+function appliedOn(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso.slice(0, 10)
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }

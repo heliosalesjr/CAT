@@ -153,7 +153,12 @@ export default async function PostingPage({
         </section>
       )}
 
-      <Pipeline rows={rows} canMove={canMove} postingId={id} />
+      <Pipeline
+        rows={rows.map((r) => ({ ...r, appliedAt: r.appliedAt ? new Date(r.appliedAt).toISOString() : "" }))}
+        canMove={canMove}
+        postingId={id}
+        ranking={posting.aiRankingEnabled}
+      />
     </main>
   );
 }

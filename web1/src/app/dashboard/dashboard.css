@@ -2195,3 +2195,15 @@
                  padding: 14px 16px; border: 1px solid var(--rule); background: var(--surface-raised, var(--surface)); }
 .pf-bool-block .pf-bool { font-weight: 600; }
 .pf-bool-block .su-hint { padding-left: 26px; max-width: 60ch; }
+
+/* How the pipeline is listed: a pair of segmented switches. */
+.pl-view { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+           padding-block: 18px 0; }
+.seg { display: inline-flex; border: 1px solid var(--border-control); }
+.seg button { appearance: none; background: transparent; border: 0; color: var(--ink);
+              font: inherit; font-size: 13px; padding: 8px 14px; cursor: pointer;
+              transition: background 180ms var(--ease-out), color 180ms var(--ease-out); }
+.seg button + button { border-left: 1px solid var(--border-control); }
+.seg button:hover { background: var(--surface-raised, var(--surface)); }
+.seg button[data-on] { background: var(--ink); color: var(--surface); }
+.seg button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
