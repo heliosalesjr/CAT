@@ -1,4 +1,4 @@
-# Where this is, 2026-11-30
+# Where this is, 2026-12-28
 
 A map, not a tour. `CLAUDE.md` says what the product is, `db/DECISIONS.md` why
 the schema is shaped as it is, `db/README.md` how the database and data layer
@@ -7,6 +7,30 @@ do not: **what actually exists right now, and what only looks like it does.**
 
 Read it first in a new session. It is the cheapest way to avoid rebuilding
 something that is already there, or trusting a screen that is a mockup.
+
+## Next session — left open on 2026-12-28
+
+In this order unless the founder says otherwise.
+
+1. **The 11 `db:smoke` failures** (195 pass), unchanged since 2026-12-26 and
+   still not investigated: `docs/smoke-failures-2026-12-26.md`.
+2. **Look at the screens in a signed-in browser.** Built and checked in code,
+   never seen in the real app: the score, sort and "reason / concern" lines on
+   a posting's pipeline; reordering criteria and saving; the country lists on
+   the profile, school and signup forms; the "job posting" wording; the
+   clickable posting rows and their menu.
+3. **Ranking, which the founder wants to keep working on.**
+   - The scoring scales in `0039` were chosen by Claude and need the
+     co-founder's eye (experience, degree, availability, leadership, local
+     hire; 60 when the role does not ask).
+   - `safeguarding_references` stays off until a referee can be asked and the
+     answer verified, which also needs email.
+   - "All passports held" and a posting's excluded nationalities are still
+     typed by hand. The database corrects known spellings only.
+4. **Email transport** — still what stops anyone else testing.
+
+Small: `npm run typecheck` passes `--no-lint`, which this Next no longer
+accepts; `npx next typegen && npx tsc --noEmit` does the job meanwhile.
 
 ## In one paragraph
 
@@ -36,9 +60,10 @@ is no email transport.
 | `/dashboard/school` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
 | `/dashboard/school/team` | database | Real. Roles, per-person permissions, invites, removal |
 | `/dashboard/school/profile` | database | Real. The school's own page and its campuses. Needs `edit_school` |
-| `/dashboard/school/postings` | database | Real. The school's own roles |
-| `/dashboard/school/postings/new` | database | Real. The role form, with the campus picker when there is a choice |
-| `/dashboard/school/postings/[id]` | database | Real. The pipeline for one role, and the only edit a live role has: its campus |
+| `/dashboard/school/postings` | database | Real. The school's own job postings |
+| `/dashboard/school/postings/new` | database | Real. The posting form, with the campus picker when there is a choice |
+| `/dashboard/school/postings/[id]` | database | Real. The pipeline for one posting, ranked, with why |
+| `/dashboard/school/postings/[id]/edit` | database | Real. Drafts in full; live postings within limits once somebody has applied |
 | `/dashboard/teacher` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
 | `/dashboard/teacher/jobs` | database | Real. Live roles, why you cannot apply, where your applications stand |
 | `/dashboard/teacher/profile` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
@@ -168,8 +193,8 @@ across thirty-five migrations. `db/check.mjs` asserts the refusals.
 ## What is checked, and how
 
 ```bash
-npm run db:check        # 247 assertions about what the schema refuses
-npm run db:smoke        # 187 assertions about the TypeScript that talks to it
+npm run db:check        # 259 assertions about what the schema refuses
+npm run db:smoke        # 206 assertions about the TypeScript; 11 fail, see above
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run lint            # ESLint, on the Next rules — there was none until 2026-11-30
 npm run css:check       # every var(--x) against the tokens in scope on its route
@@ -218,9 +243,6 @@ because of who needs to use this next.
   rules"); `safeguarding_references` stays off until a reference can be
   verified.
 - **The last mockup dashboard**: `/dashboard/shortlists`.
-- **Editing a role after it is open.** Only the campus can be changed
-  (`job_posting_set_campus`, 0035). Title, salary, housing, criteria — all of
-  it needs the role recreating. The function is the pattern to copy.
 - **Uploads.** Photo, video and documents all need Cloud Storage. The buttons
   are disabled and the missing points show honestly in completeness. The
   profile header says so in words rather than pretending.

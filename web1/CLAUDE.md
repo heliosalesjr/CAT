@@ -78,6 +78,11 @@ change when the recruiter reorders.
 
 Schools must be able to turn ranking off entirely and view candidates unordered.
 
+**Since 2026-12-28 the scores are computed by rules in SQL, not by the Claude API**
+(`0039`, `db/DECISIONS.md` "Ranking by rules"), and re-scored on the server when the profile or
+the posting changes. `safeguarding_references` is switched off until references can be verified,
+so the catalog offers 9.
+
 ## Core entities
 
 `School` (has many `User` with roles hr / principal / coordinator, each belonging to exactly
@@ -147,6 +152,11 @@ or trusting a mockup.
 
 ## Working agreements
 
+- In anything a person reads, a vacancy is a **job posting** (school side) or a **job**
+  (candidate side). "Role" means only what someone on a school's team holds. Table and code
+  names are unchanged.
+- A list row with one destination is clickable as a whole (`.row-link`); a row that offers
+  actions links the name only.
 - Match the mock data's field names exactly — it is the de-facto schema contract.
 - Any change to a business rule above gets flagged, not silently implemented.
 - Flag anything in the requirements that conflicts or looks like a mistake rather than building
