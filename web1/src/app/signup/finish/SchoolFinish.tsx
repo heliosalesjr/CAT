@@ -225,7 +225,7 @@ function JoinSchool({
           <>
             We cannot confirm from your address that you work here, so your
             account starts <strong>pending</strong>: you can look around, and
-            you can post roles or see candidates once somebody confirms you.
+            you can post jobs or see candidates once somebody confirms you.
             Usually quicker if a colleague who is already here invites you.
           </>
         )}
@@ -288,7 +288,7 @@ function RegisterSchool({ email, onBack }: { email: string; onBack: () => void }
           Register your school
         </h1>
         <p className="body measure">
-          A person checks these before the school can post a role — which is
+          A person checks these before the school can publish a job posting — which is
           what stops anyone claiming a school they do not work at. Expect a day
           or two.
         </p>

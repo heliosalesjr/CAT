@@ -16,11 +16,11 @@ export async function applyAction(_prev: ApplyState, form: FormData): Promise<Ap
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
   if (actor.type !== "candidate") {
-    return { error: "Only a candidate can apply to a role." };
+    return { error: "Only a candidate can apply to a job." };
   }
 
   const postingId = String(form.get("postingId") ?? "");
-  const title = String(form.get("title") ?? "that role");
+  const title = String(form.get("title") ?? "that job");
 
   try {
     await applyToPosting({

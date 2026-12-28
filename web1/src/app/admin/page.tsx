@@ -74,7 +74,7 @@ export default async function AdminPage() {
     {
       label: "Schools awaiting verification",
       value: Number(queue.schoolsPending),
-      note: "A pending school cannot post a role.",
+      note: "A pending school cannot publish a job posting.",
       href: "#schools-waiting",
     },
     {
@@ -156,7 +156,7 @@ export default async function AdminPage() {
       <section className="aq-section" id="schools-waiting">
         <h2 className="title">Schools waiting</h2>
         <p className="body measure">
-          A school cannot post a role until it is verified. You are deciding
+          A school cannot publish a job posting until it is verified. You are deciding
           whether the institution is real — not whether the person who signed
           it up works there, which is the next queue down.
         </p>

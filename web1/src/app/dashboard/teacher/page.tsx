@@ -90,7 +90,7 @@ export default async function TeacherDashboard({
           </div>
         </div>
         <Link href="/dashboard/teacher/jobs" className="btn btn-quiet">
-          Browse open roles
+          Browse open jobs
         </Link>
       </header>
 
@@ -112,19 +112,19 @@ export default async function TeacherDashboard({
           list rather than drawing an empty shelf of recommendations. */}
       <section className="dash-section" aria-labelledby="roles">
         <div className="dash-head">
-          <h2 id="roles">Open roles</h2>
+          <h2 id="roles">Open jobs</h2>
           <p>
             Nothing is being recommended to you yet — the matching that would
-            order roles against your profile is not built. Until it is, this is
-            every live role, newest first, each saying whether you can apply.
+            order jobs against your profile is not built. Until it is, this is
+            every live job, newest first, each saying whether you can apply.
           </p>
         </div>
         <p className="queue-clear">
           {Number(openRoles) === 0 ? (
-            "No school has a live role right now."
+            "No school has a live job right now."
           ) : (
             <>
-              {openRoles} live role{Number(openRoles) === 1 ? "" : "s"} ·{" "}
+              {openRoles} live job{Number(openRoles) === 1 ? "" : "s"} ·{" "}
               <Link href="/dashboard/teacher/jobs">see them</Link>
             </>
           )}
@@ -175,7 +175,7 @@ function FirstDay({ firstName, switcher }: { firstName?: string; switcher?: bool
         title="Schools filter before they read."
         blurb={
           "Teaching, leadership or student support — a school narrows a long list " +
-          "on what your profile says about the role you want, the curricula you have " +
+          "on what your profile says about the job you want, the curricula you have " +
           "worked in and the ages you have worked with, before anyone opens a CV. " +
           "Documents and a supervisor's reference decide the gate after that."
         }
@@ -185,14 +185,14 @@ function FirstDay({ firstName, switcher }: { firstName?: string; switcher?: bool
               Start your profile
             </Link>
             <Link href="/dashboard/teacher/jobs" className="btn btn-quiet">
-              Browse roles first
+              Browse jobs first
             </Link>
           </>
         }
         stepsTitle="What a school checks, in order"
         steps={[
           { h: "Say what you do",
-            p: "The kind of role you want, your specialism, the curricula you have worked in, and the regions you would move to." },
+            p: "The kind of job you want, your specialism, the curricula you have worked in, and the regions you would move to." },
           { h: "Upload what schools verify",
             p: "Passport, degree, teaching certificate. These are checked, not just stored." },
           { h: "Name a supervisor",
@@ -254,7 +254,7 @@ function Demo({ view }: { view: string }) {
         why={summary.recommendedJobs}
         emptyReason={
           summary.recommendedJobs.length === 0
-            ? `Nothing is being suggested yet, and the reason is specific: at ${summary.profileCompleteness}% your profile does not say enough about the work you do for a match to mean anything. The role you want, your specialism, the curricula you have worked in and the regions you would move to are what the matching reads.`
+            ? `Nothing is being suggested yet, and the reason is specific: at ${summary.profileCompleteness}% your profile does not say enough about the work you do for a match to mean anything. The job you want, your specialism, the curricula you have worked in and the regions you would move to are what the matching reads.`
             : null
         }
       />

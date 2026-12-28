@@ -43,7 +43,7 @@ export function MoveCampus({
     <form action={action} className="np-move">
       <input type="hidden" name="postingId" value={postingId} />
       <label className="sr-only" htmlFor="campus">
-        The campus this role is at
+        The campus this job is at
       </label>
       <select id="campus" name="campusId" defaultValue={campusId ?? ""} disabled={pending}>
         {campuses.map((c) => (
@@ -53,7 +53,7 @@ export function MoveCampus({
         ))}
       </select>
       <button type="submit" className="btn btn-quiet" disabled={pending}>
-        {pending ? "Moving…" : "Move this role"}
+        {pending ? "Moving…" : "Move this posting"}
       </button>
       {state && (
         <span className={"readout " + ("error" in state ? "np-move-bad" : "np-move-ok")}>

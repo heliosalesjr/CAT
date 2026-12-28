@@ -11,7 +11,7 @@ import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { PostingForm } from "./PostingForm";
 
-export const metadata: Metadata = { title: "Open a role — Class Act Talent" };
+export const metadata: Metadata = { title: "New job posting — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
 export default async function NewPostingPage() {
@@ -38,7 +38,7 @@ export default async function NewPostingPage() {
           <p className="body measure">
             Your role at {school.name} does not include <code>post_jobs</code>.
             Somebody with user administration there can grant it, or post the
-            role themselves.
+            job themselves.
           </p>
           <div className="su-actions">
             <Link className="btn btn-quiet" href="/dashboard/school">
@@ -59,14 +59,14 @@ export default async function NewPostingPage() {
           <Link href="/dashboard/school" className="readout pf-back">
             &larr; Back to the dashboard
           </Link>
-          <h1>Open a role</h1>
+          <h1>New job posting</h1>
           <span className="readout">{school.name}</span>
         </div>
       </header>
 
       {!verified && (
         <p className="note" style={{ marginBottom: 20 }}>
-          {school.name} is still waiting on us to verify it, so this role can
+          {school.name} is still waiting on us to verify it, so this posting can
           be written and saved but <strong>not published</strong> yet. Nothing
           is lost — publishing is one click once the school is verified.
         </p>

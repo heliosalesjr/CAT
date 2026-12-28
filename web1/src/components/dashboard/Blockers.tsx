@@ -9,7 +9,7 @@ const WHY: Record<string, string> = {
   document_missing:
     "Not urgent yet. Schools ask for it late in the process, and starting early means it is not the thing holding up an offer.",
   documents_missing:
-    "Schools filter on verified paperwork. Each one you upload widens the set of roles that can consider you.",
+    "Schools filter on verified paperwork. Each one you upload widens the set of jobs that can consider you.",
   reference_wrong_relationship:
     "Schools weigh a reference from someone who managed you far more heavily than one from a peer. A peer reference rarely counts towards safeguarding.",
   references_missing:

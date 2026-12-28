@@ -77,7 +77,7 @@ export default async function PostingPage({
       <header className="dash-top">
         <div className="dash-ident">
           <Link href="/dashboard/school/postings" className="readout pf-back">
-            &larr; Back to your roles
+            &larr; Back to your job postings
           </Link>
           <h1>{posting.title}</h1>
           <span className="readout">
@@ -116,7 +116,7 @@ export default async function PostingPage({
         {canPost && (posting.status === "posted" || posting.status === "on_hold" || posting.status === "draft") && (
           <div className="dash-top-acts">
             <Link href={`/dashboard/school/postings/${id}/edit`} className="btn btn-quiet">
-              {posting.status === "draft" ? "Edit and publish" : "Edit this role"}
+              {posting.status === "draft" ? "Edit and publish" : "Edit this posting"}
             </Link>
           </div>
         )}

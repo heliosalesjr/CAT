@@ -65,7 +65,7 @@ export function stageLabel(stage: string): string {
 /** What each permission lets somebody do, in the person's own terms. */
 export const PERMISSION_WORD: Record<string, string> = {
   view_salary: "See salary on a posting",
-  post_jobs: "Open a role",
+  post_jobs: "Create job postings",
   manage_users: "Administer the team",
   view_documents: "Read candidate documents",
   move_stage: "Move an application along",

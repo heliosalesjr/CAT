@@ -12,7 +12,7 @@ import { signInPath } from "@/lib/next-path";
 import type { PostingDraft } from "@/lib/posting-fields";
 import { PostingForm } from "../../new/PostingForm";
 
-export const metadata: Metadata = { title: "Edit a role — Class Act Talent" };
+export const metadata: Metadata = { title: "Edit a job posting — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
 export default async function EditPostingPage({
@@ -89,7 +89,7 @@ export default async function EditPostingPage({
           >
             &larr; {live ? "Back to the pipeline" : "Back to your drafts"}
           </Link>
-          <h1>{live ? "Edit this role" : "Edit a draft"}</h1>
+          <h1>{live ? "Edit this posting" : "Edit a draft"}</h1>
           <span className="readout">{school.name}</span>
         </div>
       </header>
@@ -103,7 +103,7 @@ export default async function EditPostingPage({
       )}
       {live && (
         <p className="note" style={{ marginBottom: 20 }}>
-          This role is {posting.status === "posted" ? "live" : "paused"}, so
+          This posting is {posting.status === "posted" ? "live" : "paused"}, so
           changes show to candidates as soon as you save.
           {applied > 0 && (
             <>
@@ -118,7 +118,7 @@ export default async function EditPostingPage({
       )}
       {!verified && !live && (
         <p className="note" style={{ marginBottom: 20 }}>
-          {school.name} is still waiting on us to verify it, so this role can
+          {school.name} is still waiting on us to verify it, so this posting can
           be saved but <strong>not published</strong> yet.
         </p>
       )}

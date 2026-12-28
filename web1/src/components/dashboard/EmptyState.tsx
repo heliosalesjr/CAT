@@ -23,7 +23,7 @@ export function EmptyState({ schoolName }: { schoolName?: string }) {
       }
       stepsTitle="Three steps to a live vacancy"
       steps={[
-        { h: "Describe the role",
+        { h: "Describe the job",
           p: "Subjects, division, curriculum, contract length and how certain the vacancy is." },
         { h: "Say what matters most",
           p: "Order three to five priorities. Candidates sort to match, and you can change your mind later." },

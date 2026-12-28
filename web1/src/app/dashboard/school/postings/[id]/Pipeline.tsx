@@ -59,7 +59,7 @@ export function Pipeline({
     return (
       <section className="dash-section">
         <p className="queue-clear">
-          Nobody has applied yet. Nothing is wrong — a role reaches candidates
+          Nobody has applied yet. Nothing is wrong — a posting reaches candidates
           through their own searches, and that takes a few days.
         </p>
       </section>
@@ -104,13 +104,13 @@ export function Pipeline({
         {!ranking && explain && (
           <p className="note pl-explain" role="status">
             <strong>There is nothing to match on yet.</strong> Ordering is
-            switched off for this role, so candidates have no score and are
+            switched off for this posting, so candidates have no score and are
             listed by when they applied. To see the best matches first, edit
-            the role, choose what matters most and turn on &ldquo;Order
+            the posting, choose what matters most and turn on &ldquo;Order
             candidates by these criteria&rdquo; — the platform will then score
             everyone against it.{" "}
             {canEdit && (
-              <Link href={`/dashboard/school/postings/${postingId}/edit`}>Edit this role &rarr;</Link>
+              <Link href={`/dashboard/school/postings/${postingId}/edit`}>Edit this posting &rarr;</Link>
             )}
           </p>
         )}

@@ -298,7 +298,7 @@ export function parsePostingForm(form: FormData): ParsedPosting {
   if (applyByDate && startDate && applyByDate > startDate) {
     problems.push({
       field: "applyByDate",
-      message: "closes after the role starts — candidates could apply to a post already filled",
+      message: "closes after the job starts — candidates could apply to a job already filled",
     });
   }
 
@@ -365,11 +365,11 @@ export function parsePostingForm(form: FormData): ParsedPosting {
   if (publishing && roleFamily === "support_staff" && !specialisms.length && !subjects.length) {
     problems.push({
       field: "specialisms",
-      message: "a student-support role needs a specialism, or nobody can be matched to it",
+      message: "a student-support job needs a specialism, or nobody can be matched to it",
     });
   }
   if (publishing && roleFamily === "teacher" && !subjects.length) {
-    problems.push({ field: "subjects", message: "a teaching role needs at least one subject" });
+    problems.push({ field: "subjects", message: "a teaching job needs at least one subject" });
   }
 
   const division = str("division");

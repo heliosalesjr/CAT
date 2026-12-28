@@ -86,7 +86,7 @@ export function SchoolForm({
         <div className="dash-head">
           <h2>What a candidate reads</h2>
           <p>
-            This is the school, not a role. It appears beside every posting you
+            This is the school, not a job posting. It appears beside every posting you
             open, so it is worth more than one sitting.
           </p>
         </div>
@@ -146,7 +146,7 @@ export function SchoolForm({
             />
             <span className="pf-hint">
               Housing, flights, tuition for dependents, insurance — in your own
-              words. The package filters are separate and live on each role.
+              words. The package filters are separate and live on each posting.
             </span>
           </label>
 
@@ -178,7 +178,7 @@ export function SchoolForm({
         <div className="dash-head">
           <h2>Campuses</h2>
           <p>
-            A role is opened at one of these. With a single campus nobody is
+            A job posting is opened at one of these. With a single campus nobody is
             asked to choose — the field only appears on the posting form once
             there is a second.
           </p>

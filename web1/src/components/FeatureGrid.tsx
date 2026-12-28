@@ -26,7 +26,7 @@ const FEATURES = [
     ),
   },
   {
-    title: "Roles that reflect reality.",
+    title: "Job postings that reflect reality.",
     desc: "HR, principal, coordinator — each with the right permissions from day one. RBAC baked into the schema, not layered as an afterthought.",
     icon: (
       <path

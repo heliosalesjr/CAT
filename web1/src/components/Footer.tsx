@@ -14,7 +14,7 @@ const columns = [
   {
     title: "For schools",
     links: [
-      { label: "Post a role", href: "#" },
+      { label: "Post a job", href: "#" },
       { label: "Candidate search", href: "#" },
       { label: "ATS pipeline", href: "#" },
       { label: "Pricing", href: "#" },

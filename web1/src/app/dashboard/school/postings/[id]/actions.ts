@@ -61,7 +61,7 @@ export async function moveCampusAction(
 ): Promise<MoveCampusState> {
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") return { error: "Only a school user can move a role." };
+  if (actor.type !== "school_user") return { error: "Only a school user can move a posting." };
 
   const postingId = String(form.get("postingId") ?? "");
   const campusId = String(form.get("campusId") ?? "");

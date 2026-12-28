@@ -9,7 +9,7 @@ import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { JobList } from "./JobList";
 
-export const metadata: Metadata = { title: "Open roles — Class Act Talent" };
+export const metadata: Metadata = { title: "Open jobs — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
 const money = (min: number | null, max: number | null) =>
@@ -87,7 +87,7 @@ export default async function JobsPage() {
           <Link href="/dashboard/teacher" className="readout pf-back">
             &larr; Back to your dashboard
           </Link>
-          <h1>Open roles</h1>
+          <h1>Open jobs</h1>
           <span className="readout">
             {jobs.length} live · you have applied to {mine.length}
           </span>

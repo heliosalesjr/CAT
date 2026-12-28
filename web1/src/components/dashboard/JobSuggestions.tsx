@@ -19,7 +19,7 @@ export function JobSuggestions({
     <>
       <section className="dash-section" aria-labelledby="rec">
         <div className="dash-head">
-          <h2 id="rec">Roles worth a look</h2>
+          <h2 id="rec">Jobs worth a look</h2>
           {recommended.length > 0 && <span className="readout">why each one is here</span>}
         </div>
 
@@ -46,7 +46,7 @@ export function JobSuggestions({
                       {j.salaryMinUsd && `$${(j.salaryMinUsd / 1000).toFixed(0)}–${((j.salaryMaxUsd ?? 0) / 1000).toFixed(0)}k`}
                       {j.applyByDate && ` · apply by ${new Date(j.applyByDate).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`}
                     </span>
-                    <button type="button" className="btn btn-quiet">View role</button>
+                    <button type="button" className="btn btn-quiet">View job</button>
                   </div>
                 </article>
               );

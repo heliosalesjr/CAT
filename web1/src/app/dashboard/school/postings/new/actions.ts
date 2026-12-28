@@ -21,7 +21,7 @@ export async function createPostingAction(
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
   if (actor.type !== "school_user") {
-    return { error: "Only a school user can post a role." };
+    return { error: "Only a school user can publish a job posting." };
   }
   if (!(await schoolUserHas(actor.id, "post_jobs"))) {
     return {
@@ -49,7 +49,7 @@ export async function createPostingAction(
       posting: parsed.input,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not create the role.";
+    const message = err instanceof Error ? err.message : "Could not create the posting.";
     return { error: message.replace(/^job_posting [^:]*:\s*/, "") };
   }
 

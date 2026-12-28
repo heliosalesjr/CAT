@@ -31,8 +31,8 @@ export function JobList({ jobs }: { jobs: Job[] }) {
   if (!jobs.length) {
     return (
       <p className="queue-clear">
-        No roles are open right now. A school has to be verified before its
-        roles go live, so this fills up as schools come through.
+        No jobs are open right now. A school has to be verified before its
+        postings go live, so this fills up as schools come through.
       </p>
     );
   }

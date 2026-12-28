@@ -10,11 +10,11 @@ type Item = { to: "posted" | "on_hold" | "closed" | "archived" | "draft"; label:
 const ITEMS: Record<string, Item[]> = {
   posted: [
     { to: "on_hold", label: "Pause", hint: "Hidden from candidates. Nothing else changes." },
-    { to: "closed", label: "Close this role…" },
+    { to: "closed", label: "Close this posting…" },
   ],
   on_hold: [
     { to: "posted", label: "Resume", hint: "Visible to candidates again." },
-    { to: "closed", label: "Close this role…" },
+    { to: "closed", label: "Close this posting…" },
   ],
   draft: [{ to: "archived", label: "Archive this draft" }],
   closed: [
@@ -76,7 +76,7 @@ export function RoleMenu({
           )}
           {(status === "posted" || status === "on_hold") && (
             <Link role="menuitem" className="rmenu-item" href={`/dashboard/school/postings/${postingId}/edit`}>
-              Edit this role
+              Edit this posting
             </Link>
           )}
           {items.map((it) => {
@@ -115,11 +115,11 @@ export function RoleMenu({
             <p>
               {openCount === 0
                 ? "Nobody is waiting in it, so nothing else changes. It moves to the archive."
-                : `${openCount} ${openCount === 1 ? "person is" : "people are"} still in its pipeline. Each will be moved to “Not taken forward” and told: “This role has closed.”`}
+                : `${openCount} ${openCount === 1 ? "person is" : "people are"} still in its pipeline. Each will be moved to “Not taken forward” and told: “This job has closed.”`}
             </p>
             <div className="rmenu-confirm-row">
               <button type="submit" className="btn btn-accent" disabled={pending}>
-                {pending ? "Closing…" : openCount === 0 ? "Close role" : `Close and answer ${openCount}`}
+                {pending ? "Closing…" : openCount === 0 ? "Close posting" : `Close and answer ${openCount}`}
               </button>
               <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>
                 Back

@@ -70,7 +70,7 @@ export function TwoPathCTA() {
               className="display-md mt-7 max-w-[13em]"
               style={{ color: "var(--color-paper)" }}
             >
-              Fill roles you actually want to hire for.
+              Fill jobs you actually want to hire for.
             </h3>
             <p
               className="body mt-5 max-w-sm"

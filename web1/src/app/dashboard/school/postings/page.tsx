@@ -10,7 +10,7 @@ import { signInPath } from "@/lib/next-path";
 import { draftProgress } from "@/lib/posting-fields";
 import { RoleMenu } from "./RoleMenu";
 
-export const metadata: Metadata = { title: "Your roles — Class Act Talent" };
+export const metadata: Metadata = { title: "Your job postings — Class Act Talent" };
 export const dynamic = "force-dynamic";
 
 const STATUS_WORD: Record<string, string> = {
@@ -27,10 +27,10 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const EMPTY: Record<TabId, string> = {
-  live: "Nothing is live. A role is the first thing a candidate sees of your school, so this is where it starts.",
-  drafts: "No drafts. Start a role and choose “Save as a draft” to keep it here until it is ready.",
+  live: "Nothing is live. A job posting is the first thing a candidate sees of your school, so this is where it starts.",
+  drafts: "No drafts. Start a posting and choose “Save as a draft” to keep it here until it is ready.",
   paused: "Nothing is paused.",
-  archive: "Nothing here yet. Roles you close end up here, with who applied and who was hired.",
+  archive: "Nothing here yet. Postings you close end up here, with who applied and who was hired.",
 };
 
 const day = (d: Date | null) =>
@@ -88,13 +88,13 @@ export default async function PostingsPage({
           <Link href="/dashboard/school" className="readout pf-back">
             &larr; Back to the dashboard
           </Link>
-          <h1>Your roles</h1>
+          <h1>Your job postings</h1>
           <span className="readout">
             {school.name} · {school.verificationStatus === "verified" ? "verified" : "awaiting verification"}
           </span>
         </div>
         <Link className="btn btn-accent" href="/dashboard/school/postings/new">
-          Open a role
+          New job posting
         </Link>
       </header>
 
@@ -111,11 +111,11 @@ export default async function PostingsPage({
         <p className="note" role="status">
           <strong>{moved.title}</strong> is now {STATUS_WORD[moved.status]?.toLowerCase()}.
           {answered > 0 &&
-            ` ${answered} ${answered === 1 ? "candidate was" : "candidates were"} told the role has closed.`}
+            ` ${answered} ${answered === 1 ? "candidate was" : "candidates were"} told the job has closed.`}
         </p>
       )}
 
-      <nav className="rtabs" aria-label="Roles by status">
+      <nav className="rtabs" aria-label="Postings by status">
         {TABS.filter((t) => t.id !== "paused" || countIn(t) > 0 || tab.id === "paused").map((t) => (
           <Link
             key={t.id}
@@ -140,7 +140,7 @@ export default async function PostingsPage({
 
       {shown.length === 0 ? (
         <section className="dash-section">
-          <p className="queue-clear">{q ? `No archived role matches “${sp.q}”.` : EMPTY[tab.id]}</p>
+          <p className="queue-clear">{q ? `No archived posting matches “${sp.q}”.` : EMPTY[tab.id]}</p>
         </section>
       ) : (
         groups.map((g) => (

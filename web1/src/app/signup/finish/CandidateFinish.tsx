@@ -79,7 +79,7 @@ export function CandidateFinish({ email }: { email: string }) {
           />
           <Family
             value="support_staff"
-            title="Student support and specialist roles"
+            title="Student support and specialist jobs"
             blurb="Counselling, learning support, library, nursing, admissions. These are matched on your specialism rather than on a subject."
           />
         </div>

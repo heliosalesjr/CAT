@@ -58,7 +58,7 @@ export function StartForm({ next }: { next: string | null }) {
           />
           <strong>I hire for a school</strong>
           <span>
-            Post roles, rank candidates and run your pipeline. Use your work
+            Post jobs, rank candidates and run your pipeline. Use your work
             address.
           </span>
         </label>

@@ -28,14 +28,14 @@ export async function updatePostingAction(
 ): Promise<PostingState> {
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") return { error: "Only a school user can edit a role." };
+  if (actor.type !== "school_user") return { error: "Only a school user can edit a posting." };
   if (!(await schoolUserHas(actor.id, "post_jobs"))) {
     return { error: "Your role does not include posting, so it does not include editing one." };
   }
 
   const id = String(form.get("postingId") ?? "");
   const current = await postingById(id);
-  if (!current || current.schoolId !== actor.schoolId) return { error: "That role was not found." };
+  if (!current || current.schoolId !== actor.schoolId) return { error: "That posting was not found." };
 
   if (current.status === "posted" || current.status === "on_hold") {
     return saveLive(actor, current, form);
@@ -57,7 +57,7 @@ export async function updatePostingAction(
       posting: parsed.input,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not save the role.";
+    const message = err instanceof Error ? err.message : "Could not save the posting.";
     return { error: message.replace(/^job_posting [^:]*:\s*/, "") };
   }
   if (!saved) {
@@ -125,10 +125,10 @@ async function saveLive(
       posting: parsed.input,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not save the role.";
+    const message = err instanceof Error ? err.message : "Could not save the posting.";
     return { error: message.replace(/^job_posting [^:]*:\s*/, "") };
   }
-  if (!saved) return { error: "This role is no longer live, so it cannot be edited here." };
+  if (!saved) return { error: "This posting is no longer live, so it cannot be edited here." };
 
   revalidatePath("/dashboard/school/postings");
   revalidatePath(`/dashboard/school/postings/${current.id}`);

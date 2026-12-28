@@ -82,7 +82,7 @@ export default async function SchoolDashboard({
         </p>
         <section className="dash-section">
           <p className="queue-clear">
-            Once you are confirmed, your school&rsquo;s roles and everyone
+            Once you are confirmed, your school&rsquo;s job postings and everyone
             waiting on a reply appear here.
           </p>
         </section>
@@ -150,20 +150,20 @@ export default async function SchoolDashboard({
 
       <section className="dash-section" aria-labelledby="roles">
         <div className="dash-head">
-          <h2 id="roles">Your roles</h2>
+          <h2 id="roles">Your job postings</h2>
           <p>
-            Each rail is the same length; how much is filled is this role&apos;s
+            Each rail is the same length; how much is filled is this posting&apos;s
             share of your busiest one. The shades are how far those people have
             got.
           </p>
           <StageLegend />
           <Link className="dash-head-link" href="/dashboard/school/postings">
-            All roles <span aria-hidden="true">&rarr;</span>
+            All postings <span aria-hidden="true">&rarr;</span>
           </Link>
         </div>
         {postings.length === 0 ? (
           <p className="queue-clear">
-            No roles yet. A role is the first thing a candidate sees of your
+            No job postings yet. A posting is the first thing a candidate sees of your
             school, so this is where it starts.
           </p>
         ) : (
@@ -178,7 +178,7 @@ export default async function SchoolDashboard({
       <footer className="dash-foot">
         <span className="readout">
           Your data · {applications} application{applications === 1 ? "" : "s"} across{" "}
-          {postings.length} role{postings.length === 1 ? "" : "s"} ·{" "}
+          {postings.length} posting{postings.length === 1 ? "" : "s"} ·{" "}
           <Link href="?view=hr">see the sample dashboard</Link>
         </span>
       </footer>
@@ -226,7 +226,7 @@ function Chrome({
         )}
         {canPost && (
           <Link className="btn btn-accent" href="/dashboard/school/postings/new">
-            Open a role
+            New job posting
           </Link>
         )}
       </span>
@@ -264,9 +264,9 @@ function NextStep({
   if (!verified) {
     return (
       <p className="note">
-        <strong>{schoolName} is being verified.</strong> You can write roles
+        <strong>{schoolName} is being verified.</strong> You can write job postings
         now and save them as drafts; publishing waits until the check is done,
-        because a live role is a promise to the candidates who apply to it.
+        because a live posting is a promise to the candidates who apply to it.
       </p>
     );
   }
@@ -274,7 +274,7 @@ function NextStep({
     return (
       <p className="note">
         <strong>You are verified, and nothing is open yet.</strong>{" "}
-        <Link href="/dashboard/school/postings/new">Open your first role</Link>{" "}
+        <Link href="/dashboard/school/postings/new">Open your first job posting</Link>{" "}
         — the ranking criteria you pick there, in order, are what decides how
         candidates reach you.
       </p>
@@ -284,7 +284,7 @@ function NextStep({
     return (
       <p className="note">
         <strong>
-          {postings.length} role{postings.length === 1 ? "" : "s"} written, none live.
+          {postings.length} posting{postings.length === 1 ? "" : "s"} written, none live.
         </strong>{" "}
         A draft is invisible outside your school.{" "}
         <Link href="/dashboard/school/postings">Publish one</Link> and candidates
@@ -296,7 +296,7 @@ function NextStep({
     return (
       <p className="note">
         <strong>
-          {live} role{live === 1 ? "" : "s"} live, nobody has applied yet.
+          {live} posting{live === 1 ? "" : "s"} live, nobody has applied yet.
         </strong>{" "}
         Nothing is wrong. Applications arrive unscored for now — the ranking
         job that orders them is not built yet, so the pipeline is in the order
@@ -308,7 +308,7 @@ function NextStep({
     return (
       <p className="note">
         <strong>Everybody has had a response.</strong> {applications} application
-        {applications === 1 ? "" : "s"} across {live} live role
+        {applications === 1 ? "" : "s"} across {live} live posting
         {live === 1 ? "" : "s"}, and nothing is sitting unanswered.
       </p>
     );
@@ -347,7 +347,7 @@ function StatStrip({
           <span className="label">Applications</span>
           <span className="fig">{applications}</span>
           <p className="strip-sub">
-            across {roles} role{roles === 1 ? "" : "s"}
+            across {roles} posting{roles === 1 ? "" : "s"}
           </p>
         </div>
         <div data-bad={owed > 0 || undefined}>
@@ -363,7 +363,7 @@ function StatStrip({
           <p className="strip-sub">
             {live === 0
               ? "nothing candidates can see"
-              : `of ${roles} role${roles === 1 ? "" : "s"} written`}
+              : `of ${roles} posting${roles === 1 ? "" : "s"} written`}
           </p>
         </div>
       </div>
@@ -456,7 +456,7 @@ function Role({ p, widest }: { p: PostingWithPipeline; widest: number }) {
           <span className="readout">
             {p.owedResponse > 0
               ? `${p.owedResponse} awaiting a reply`
-              : all > 0 ? "Pipeline" : "Open the role"}
+              : all > 0 ? "Pipeline" : "Open the posting"}
           </span>
           <span aria-hidden="true">&rarr;</span>
         </Link>

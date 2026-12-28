@@ -225,7 +225,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
     id: "teaching",
     title: "What you do",
     blurb:
-      "The single biggest factor in whether a school's ranking puts you near the top. Leadership and student-support roles are read from the same fields.",
+      "The single biggest factor in whether a school's ranking puts you near the top. Leadership and student-support jobs are read from the same fields.",
     fields: [
       {
         name: "subjects",
@@ -243,7 +243,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
         name: "curriculumExperience",
         label: "Curricula",
         kind: "curricula",
-        hint: "Schools filter hard on this, including for roles outside the classroom — a counsellor at an IB school is expected to know the programme.",
+        hint: "Schools filter hard on this, including for jobs outside the classroom — a counsellor at an IB school is expected to know the programme.",
       },
       { name: "gradeLevels", label: "Grade levels", kind: "grades" },
       { name: "yearsExperience", label: "Years in the profession", kind: "number" },
@@ -252,7 +252,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
         name: "leadershipYears",
         label: "Years leading a team",
         kind: "number",
-        hint: "Coordination or department-head time. Counted separately because coordinator roles weigh it above classroom years.",
+        hint: "Coordination or department-head time. Counted separately because coordinator jobs weigh it above classroom years.",
       },
       { name: "coachingCapable", label: "I can coach or run an activity", kind: "bool" },
       {
@@ -280,7 +280,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
   {
     id: "package",
     title: "Package and family",
-    blurb: "Never shown to schools as a number. It filters which roles reach you.",
+    blurb: "Never shown to schools as a number. It filters which jobs reach you.",
     fields: [
       { name: "salaryExpectationMinUsd", label: "Salary expectation, from", kind: "money" },
       { name: "salaryExpectationMaxUsd", label: "to", kind: "money" },
@@ -342,7 +342,7 @@ export const GRADE_LEVELS = [
 export const ROLE_FAMILY_LABELS: Record<RoleFamily, string> = {
   teacher: "Classroom teaching",
   administrator: "Leadership",
-  support_staff: "Student support and specialist roles",
+  support_staff: "Student support and specialist jobs",
 };
 
 /* ------------------------------------------------------------------ parsing */

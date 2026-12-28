@@ -53,7 +53,7 @@ export function SchoolQueue({ schools }: { schools: Row[] }) {
     return (
       <p className="su-note">
         No school is waiting. A school that registers itself lands here, and
-        cannot post a role until somebody reads these details and agrees.
+        cannot publish a job posting until somebody reads these details and agrees.
       </p>
     );
   }

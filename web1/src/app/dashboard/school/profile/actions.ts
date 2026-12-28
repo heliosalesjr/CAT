@@ -100,7 +100,7 @@ export async function addCampusAction(
 
   revalidatePath("/dashboard/school/profile");
   revalidatePath("/dashboard/school/postings/new");
-  return { ok: `${name} is now one of your campuses, and roles can be opened there.` };
+  return { ok: `${name} is now one of your campuses, and job postings can be opened there.` };
 }
 
 export async function updateCampusAction(
@@ -143,5 +143,5 @@ export async function closeCampusAction(
   }
 
   revalidatePath("/dashboard/school/profile");
-  return { ok: `${name} is closed. Roles already at it keep their location.` };
+  return { ok: `${name} is closed. Postings already at it keep their location.` };
 }

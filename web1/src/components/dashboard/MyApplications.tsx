@@ -23,7 +23,7 @@ export function MyApplications({
       <section className="dash-section" aria-labelledby="apps">
         <div className="dash-head"><h2 id="apps">Your applications</h2></div>
         <p className="queue-clear">
-          Nothing in flight yet. Roles that fit your subjects and the regions you
+          Nothing in flight yet. Jobs that fit your subjects and the regions you
           chose are below.
         </p>
       </section>

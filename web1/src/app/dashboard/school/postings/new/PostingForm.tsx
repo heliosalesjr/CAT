@@ -110,7 +110,7 @@ export function PostingForm({
       {postingId && <input type="hidden" name="postingId" value={postingId} />}
       <section className="dash-section">
         <div className="dash-head">
-          <h2>What the role is</h2>
+          <h2>What the job is</h2>
         </div>
 
         <label className="su-field" data-bad={problem("title") || undefined}>
@@ -118,7 +118,7 @@ export function PostingForm({
           <input name="title" required maxLength={200} placeholder="DP Chemistry Teacher" defaultValue={d?.title} />
           {problem("title") && <span className="su-bad">{problem("title")}</span>}
           <span className="su-hint">
-            The one the role is advertised under. If it is known by another
+            The one the job is advertised under. If it is known by another
             name, add it below rather than squeezing both in here.
           </span>
         </label>
@@ -131,7 +131,7 @@ export function PostingForm({
           {alternates.map((t, i) => (
             <span key={i} className="np-alt">
               <label className="sr-only" htmlFor={`alt-${i}`}>
-                Another name for this role
+                Another name for this job
               </label>
               <input
                 id={`alt-${i}`}
@@ -158,7 +158,7 @@ export function PostingForm({
               className="btn btn-quiet"
               onClick={() => setAlternates([...alternates, ""])}
             >
-              {alternates.length ? "Add another name" : "Add another name for this role"}
+              {alternates.length ? "Add another name" : "Add another name for this job"}
             </button>
           </span>
           {problem("alternateTitles") && (
@@ -193,8 +193,8 @@ export function PostingForm({
           label={teaching ? "Subjects" : "Subjects, if any"}
           hint={
             teaching
-              ? "Required. A candidate is matched on these, so a teaching role without one reaches nobody."
-              : "Leave empty if this role does not teach."
+              ? "Required. A candidate is matched on these, so a teaching job without one reaches nobody."
+              : "Leave empty if this job does not teach."
           }
           options={subjectOptions}
           disabled={lock}
@@ -231,7 +231,7 @@ export function PostingForm({
                 ))}
               </select>
               <span className="su-hint">
-                Where this role actually is. It is what a candidate reads first,
+                Where this job actually is. It is what a candidate reads first,
                 and what they are deciding to move to.
               </span>
             </>
@@ -247,7 +247,7 @@ export function PostingForm({
               <span className="su-hint">
                 Your only campus, so there is nothing to choose.{" "}
                 <a href="/dashboard/school/profile">Add another</a> and this
-                becomes a question on every role.
+                becomes a question on every posting.
               </span>
             </>
           )}
@@ -362,7 +362,7 @@ export function PostingForm({
       <section className="dash-section">
         <div className="dash-head">
           <h2>Package</h2>
-          <p>Shown as a range. It filters which candidates the role reaches.</p>
+          <p>Shown as a range. It filters which candidates the posting reaches.</p>
         </div>
 
         <div className="su-fields two">
@@ -514,7 +514,7 @@ export function PostingForm({
           disabled={pending || !canPublish}
           title={canPublish ? undefined : "Your school is still being verified"}
         >
-          {pending ? "Working…" : "Publish the role"}
+          {pending ? "Working…" : "Publish the posting"}
         </button>
         )}
         {!live && (
@@ -524,7 +524,7 @@ export function PostingForm({
         )}
         <span className="readout">
           {live ? "Candidates see the change straight away." : canPublish
-            ? "Published roles are visible to candidates straight away. A draft only needs a title."
+            ? "Published postings are visible to candidates straight away. A draft only needs a title."
             : "Drafts only until the school is verified. A draft only needs a title."}
         </span>
       </section>

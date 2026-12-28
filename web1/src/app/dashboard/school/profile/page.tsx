@@ -63,7 +63,7 @@ export default async function SchoolProfilePage() {
           <h1>{school.name}</h1>
           <span className="readout">
             {school.verificationStatus === "verified"
-              ? "Verified · candidates see this beside every role you open"
+              ? "Verified · candidates see this beside every job you post"
               : "Awaiting verification · nothing here is public yet"}
           </span>
         </div>

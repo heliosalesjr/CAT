@@ -23,11 +23,11 @@ const TAB_FOR: Record<string, string> = {
 export async function setStatusAction(_prev: RoleState, form: FormData): Promise<RoleState> {
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") return { error: "Only a school user can change a role." };
+  if (actor.type !== "school_user") return { error: "Only a school user can change a posting." };
 
   const postingId = String(form.get("postingId") ?? "");
   const to = String(form.get("to") ?? "");
-  if (!postingId || !TARGETS.has(to)) return { error: "That is not something a role can do." };
+  if (!postingId || !TARGETS.has(to)) return { error: "That is not something a posting can do." };
 
   let answered: number;
   try {
@@ -53,10 +53,10 @@ export async function setStatusAction(_prev: RoleState, form: FormData): Promise
 export async function duplicateAction(_prev: RoleState, form: FormData): Promise<RoleState> {
   const actor = await currentActor();
   if (!actor) return { error: "You are signed out. Sign in and try again." };
-  if (actor.type !== "school_user") return { error: "Only a school user can open a role." };
+  if (actor.type !== "school_user") return { error: "Only a school user can create a job posting." };
 
   const postingId = String(form.get("postingId") ?? "");
-  if (!postingId) return { error: "Which role?" };
+  if (!postingId) return { error: "Which posting?" };
 
   let id: string;
   try {
