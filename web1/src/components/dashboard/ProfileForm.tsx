@@ -369,6 +369,11 @@ function FieldInput({
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">Not answered</option>
+          {/* A stored value outside the list stays, or saving would blank it. */}
+          {typeof value === "string" && value !== "" &&
+            !(field.choices ?? GENDERS).some((c) => c.value === value) && (
+              <option value={value}>{value}</option>
+            )}
           {(field.choices ?? GENDERS).map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}

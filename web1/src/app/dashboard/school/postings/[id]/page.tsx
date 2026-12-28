@@ -5,7 +5,7 @@ import { schoolUserHas } from "@/lib/db/actors";
 import { campusesAt } from "@/lib/db/school-profile";
 import { MoveCampus } from "./MoveCampus";
 import { applicationsForPosting, type PostingApplication } from "@/lib/db/applications";
-import { postingById, postingHistory } from "@/lib/db/postings";
+import { criteriaCatalog, postingById, postingHistory } from "@/lib/db/postings";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
 import { Pipeline } from "./Pipeline";
@@ -50,13 +50,21 @@ export default async function PostingPage({
   // them nothing about whether it exists.
   if (!posting || posting.schoolId !== actor.schoolId) notFound();
 
-  const [rows, canMove, canPost, campuses, history] = await Promise.all([
+  const [rows, canMove, canPost, campuses, history, catalog] = await Promise.all([
     applicationsForPosting(id),
     schoolUserHas(actor.id, "move_stage"),
     schoolUserHas(actor.id, "post_jobs"),
     campusesAt(actor.schoolId),
     postingHistory(id),
+    criteriaCatalog(),
   ]);
+
+  // The two that weigh most, among those still in the catalog: what each
+  // candidate's "why" is read from.
+  const topCriteria = posting.rankingCriteria
+    .flatMap((c) => catalog.filter((k) => k.id === c))
+    .slice(0, 2)
+    .map((k) => ({ id: k.id, label: k.shortLabel }));
 
   const owed = rows.filter((r) => r.schoolOwesResponse).length;
   const furthest = ORDER.reduce(
@@ -158,6 +166,7 @@ export default async function PostingPage({
         canMove={canMove}
         postingId={id}
         ranking={posting.aiRankingEnabled}
+        topCriteria={topCriteria}
         canEdit={canPost && (posting.status === "posted" || posting.status === "on_hold")}
       />
     </main>

@@ -884,7 +884,7 @@ check(
 
 {
   const catalog = await criteriaCatalog();
-  check(catalog.length === 10, "the criteria catalog offers ten");
+  check(catalog.length === 9, "the criteria catalog offers nine while references are off");
 
   // Position is the weight, and the numbers are the ones CLAUDE.md specifies.
   check(

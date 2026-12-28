@@ -33,7 +33,11 @@ export function CriteriaPicker({
   problem?: string;
   initial?: string[];
 }) {
-  const [chosen, setChosen] = useState<string[]>(initial ?? []);
+  // A role may still hold a criterion that has been switched off (0039). It is
+  // not offered, so it must not sit in the list as an invisible fifth.
+  const [chosen, setChosen] = useState<string[]>(() =>
+    (initial ?? []).filter((id) => options.some((o) => o.id === id)),
+  );
 
   const weights = criterionWeights(chosen.length);
   const byId = new Map(options.map((o) => [o.id, o]));

@@ -16,10 +16,14 @@ type Row = {
   rankable: boolean;
   notRankableReason: string | null;
   aiRankScore: number | null;
+  criterionScores: unknown;
+  criterionNotes: unknown;
   schoolOwesResponse: boolean;
   /** ISO timestamp. */
   appliedAt: string;
 };
+
+type Criterion = { id: string; label: string };
 
 /**
  * The pipeline for one role.
@@ -36,6 +40,7 @@ export function Pipeline({
   postingId,
   ranking,
   canEdit,
+  topCriteria,
 }: {
   rows: Row[];
   canMove: boolean;
@@ -44,6 +49,8 @@ export function Pipeline({
   ranking: boolean;
   /** Whether the role can still be edited, and by this person. */
   canEdit: boolean;
+  /** The two heaviest criteria, heaviest first. */
+  topCriteria: Criterion[];
 }) {
   const [sort, setSort] = useState<"score" | "date">("score");
   const [explain, setExplain] = useState(false);
@@ -60,10 +67,13 @@ export function Pipeline({
   }
 
   const byDate = [...rows].sort((a, b) => a.appliedAt.localeCompare(b.appliedAt));
-  // Best match first: scored people by score (the server already ordered
-  // them), then everybody without a score in the order they applied — held
-  // out of the ordering, never dropped.
-  const best = [...rows.filter((r) => r.rankable), ...byDate.filter((r) => !r.rankable)];
+  // Best match first: by score alone, whatever the stage, ties going to who
+  // applied first. Then everybody without a score in the order they applied —
+  // held out of the ordering, never dropped.
+  const best = [
+    ...byDate.filter((r) => r.rankable).sort((a, b) => (b.aiRankScore ?? 0) - (a.aiRankScore ?? 0)),
+    ...byDate.filter((r) => !r.rankable),
+  ];
   const list = ranking && sort === "score" ? best : byDate;
   const shared = { canMove, postingId };
 
@@ -113,7 +123,7 @@ export function Pipeline({
               : "In the order they applied — the first to apply at the top."}
         </p>
 
-        <Group rows={list} {...shared} showScore={ranking} />
+        <Group rows={list} {...shared} showScore={ranking} topCriteria={topCriteria} />
       </section>
     </>
   );
@@ -124,8 +134,10 @@ function Group({
   canMove,
   postingId,
   showScore,
+  topCriteria,
 }: {
   showScore: boolean;
+  topCriteria: Criterion[];
   postingId: string;
   rows: Row[];
   canMove: boolean;
@@ -197,6 +209,8 @@ function Group({
                   </div>
                 )}
               </dl>
+
+              {showScore && scored && <Why row={r} criteria={topCriteria} />}
             </div>
 
             {canMove ? (
@@ -208,6 +222,32 @@ function Group({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Why they sit where they do: the notes of the two heaviest criteria, read
+ * from the score each time so that reordering changes the reasons with it.
+ */
+function Why({ row, criteria }: { row: Row; criteria: Criterion[] }) {
+  const scores = (row.criterionScores ?? {}) as Record<string, number>;
+  const notes = (row.criterionNotes ?? {}) as Record<string, string>;
+  return (
+    <ul className="cand-why">
+      {criteria.map(({ id, label }) => {
+        const score = scores[id];
+        if (score === undefined) return null;
+        const tone = score >= 70 ? "reason" : score < 55 ? "concern" : "neutral";
+        return (
+          <li key={id} data-tone={tone}>
+            <span className="readout">
+              {tone === "reason" ? "Reason" : tone === "concern" ? "Concern" : "Note"} · {label}
+            </span>{" "}
+            {notes[id]}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -1,3 +1,4 @@
+import { COUNTRY_CHOICES } from "./countries.ts";
 import type { CandidateDegree, CandidatePatch } from "./db/candidates.ts";
 import type { RoleFamily } from "./db/schema.ts";
 
@@ -161,8 +162,8 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
       {
         name: "nationality",
         label: "Nationality",
-        kind: "text",
-        max: 100,
+        kind: "select",
+        choices: COUNTRY_CHOICES,
         hint: "Work permits turn on this. Some postings exclude nationalities for permit reasons, and you are told before you apply.",
       },
       {
@@ -198,7 +199,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
     fields: [
       { name: "currentSchool", label: "Current school", kind: "text", max: 200 },
       { name: "currentCity", label: "City", kind: "text", max: 100 },
-      { name: "currentCountry", label: "Country", kind: "text", max: 100 },
+      { name: "currentCountry", label: "Country", kind: "select", choices: COUNTRY_CHOICES },
       { name: "currentSchoolStartedOn", label: "There since", kind: "date" },
       {
         name: "currentSchoolEndsOn",

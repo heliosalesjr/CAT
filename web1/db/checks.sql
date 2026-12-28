@@ -500,9 +500,9 @@ SELECT check_assert((SELECT created_by_id IS NULL FROM job_postings
   '13 · but no author at all is fine, and honest');
 
 -- The criteria rules from 0004 still hold on this path.
-SELECT check_refuses($$INSERT INTO job_postings (school_id, title, ranking_criteria)
-    VALUES ('sch_hangang', 'Too few', ARRAY['years_experience','curriculum_match'])$$,
-  '13 · fewer than three criteria is refused');
+SELECT check_refuses($$INSERT INTO job_postings (school_id, title, status, ranking_criteria)
+    VALUES ('sch_hangang', 'Too few', 'posted', ARRAY['years_experience','curriculum_match'])$$,
+  '13 · fewer than three criteria cannot go live (0038 lets a draft have them)');
 SELECT check_refuses($$INSERT INTO job_postings (school_id, title, ranking_criteria)
     VALUES ('sch_hangang', 'Repeated', ARRAY['years_experience','years_experience','local_hire'])$$,
   '13 · a repeated criterion is refused, because it would double a weight');
@@ -557,12 +557,14 @@ SELECT check_assert(candidate_is_rankable('tch_0001'),
   '14 · a complete profile is above the threshold');
 SELECT check_assert(apply_to_posting('tch_0001', 'job_his_dt') LIKE 'app_%',
   '14 · ... applies');
-SELECT check_assert((SELECT not_rankable_reason = 'awaiting_ranking' FROM applications
+SELECT check_assert((SELECT rankable AND ai_rank_score IS NOT NULL FROM applications
                      WHERE candidate_id = 'tch_0001' AND job_posting_id = 'job_his_dt'),
-  '14 · ... and waits on the ranking rather than on themselves');
-SELECT check_refuses($$UPDATE applications SET not_rankable_reason = 'because'
-    WHERE candidate_id = 'tch_0001' AND job_posting_id = 'job_his_dt'$$,
-  '14 · a reason outside the vocabulary is refused');
+  '14 · ... and is scored the moment they apply (0039)');
+UPDATE applications SET rankable = false, ai_rank_score = NULL, not_rankable_reason = 'because'
+  WHERE candidate_id = 'tch_0001' AND job_posting_id = 'job_his_dt';
+SELECT check_assert((SELECT rankable AND not_rankable_reason IS NULL FROM applications
+                     WHERE candidate_id = 'tch_0001' AND job_posting_id = 'job_his_dt'),
+  '14 · a score cannot be overwritten by hand; the rules write it back (0039)');
 
 -- A role that is not open.
 SELECT check_assert(why_cannot_apply('tch_0002', 'job_his_draft') IS NOT NULL,
@@ -1168,3 +1170,79 @@ SELECT check_refuses($$SELECT job_posting_set_campus('usr_campus_coord', 'job_ch
 SELECT check_refuses($$SELECT job_posting_set_campus('usr_his_hr', 'job_check_campus',
       (SELECT id FROM school_campuses WHERE school_id='sch_hangang' AND is_primary))$$,
   '23 · and nobody moves a role at a school they are not at');
+
+-- ============================================== 24 · ranking by rules (0039)
+
+SELECT check_assert(country_canonical(' usa ') = 'United States'
+                    AND country_canonical('Korea') = 'South Korea'
+                    AND country_canonical('Narnia') = 'Narnia',
+  '24 · a country is stored under one spelling, and an unknown one is kept');
+
+INSERT INTO candidates (id, first_name, last_name, timezone, email)
+  VALUES ('tch_check_rank', 'Rank', 'Me', 'UTC', 'rank@example.test');
+INSERT INTO job_postings (id, school_id, title, subjects, curriculum_required,
+                          start_date, ranking_criteria)
+  VALUES ('job_check_rank', 'sch_hangang', 'Ranked role', ARRAY['Chemistry'],
+          ARRAY['IB_DP']::curriculum[], '2027-08-01',
+          ARRAY['curriculum_match','leadership','advanced_degree']);
+
+-- The arithmetic, apart from anybody's profile.
+SELECT check_assert(weighted_score('job_check_rank',
+    '{"curriculum_match":90,"leadership":60,"advanced_degree":30}') = 70,
+  '24 · three criteria weigh 1/2, 1/3 and 1/6');
+
+INSERT INTO applications (id, candidate_id, job_posting_id, school_id, rankable, not_rankable_reason)
+  VALUES ('app_check_rank', 'tch_check_rank', 'job_check_rank', 'sch_hangang',
+          false, 'awaiting_ranking');
+SELECT check_assert((SELECT ai_rank_score IS NULL AND not_rankable_reason = 'profile_incomplete'
+                     FROM applications WHERE id = 'app_check_rank'),
+  '24 · below the threshold there is no score, never a zero');
+SELECT check_assert((SELECT count(*) FROM applications, jsonb_object_keys(criterion_notes)
+                     WHERE id = 'app_check_rank') = 10,
+  '24 · and every criterion has a note all the same');
+
+-- The profile fills in; nobody asks for a re-rank.
+UPDATE candidates SET
+    subjects = ARRAY['Chemistry'], curriculum_experience = ARRAY['IB_DP']::curriculum[],
+    grade_levels = ARRAY['high'], headline = 'Chemistry', nationality = 'american',
+    languages = ARRAY['English'], years_experience = 9, years_in_subject = 9,
+    available_from = '2027-07-01', regions_worked = ARRAY['Asia']::continent[],
+    preferred_regions = ARRAY['Asia']::continent[], leadership_years = 0,
+    salary_expectation_min_usd = 50000, salary_expectation_max_usd = 60000
+  WHERE id = 'tch_check_rank';
+INSERT INTO candidate_role_families (candidate_id, role_family)
+  VALUES ('tch_check_rank', 'teacher');
+SELECT check_assert((SELECT nationality = 'United States' FROM candidates WHERE id = 'tch_check_rank'),
+  '24 · a demonym typed as a nationality becomes the country');
+-- curriculum 100, leadership 0, degree 0 -> 100/2
+SELECT check_assert((SELECT ai_rank_score = 50 FROM applications WHERE id = 'app_check_rank'),
+  '24 · completing the profile scores the application');
+
+UPDATE candidates SET leadership_years = 5 WHERE id = 'tch_check_rank';
+SELECT check_assert((SELECT ai_rank_score = 83 FROM applications WHERE id = 'app_check_rank'),
+  '24 · editing the profile re-scores it');
+
+UPDATE job_postings SET ranking_criteria = ARRAY['advanced_degree','leadership','curriculum_match']
+  WHERE id = 'job_check_rank';
+SELECT check_assert((SELECT ai_rank_score = 50 FROM applications WHERE id = 'app_check_rank'),
+  '24 · reordering the criteria re-scores it');
+
+UPDATE job_postings SET ranking_criteria = ARRAY['subject_specialization','leadership','curriculum_match']
+  WHERE id = 'job_check_rank';
+SELECT check_assert((SELECT ai_rank_score = 100 FROM applications WHERE id = 'app_check_rank'),
+  '24 · swapping a criterion re-scores it');
+
+UPDATE job_postings SET ranking_criteria = ARRAY['availability','leadership','curriculum_match'],
+                        start_date = '2027-01-01'
+  WHERE id = 'job_check_rank';
+SELECT check_assert((SELECT ai_rank_score = 50 FROM applications WHERE id = 'app_check_rank'),
+  '24 · moving the start date re-scores it');
+
+-- An inactive criterion keeps its place in the role and carries no weight.
+UPDATE job_postings SET ranking_criteria = ARRAY['safeguarding_references','leadership','advanced_degree']
+  WHERE id = 'job_check_rank';
+SELECT check_assert((SELECT ai_rank_score = 67 FROM applications WHERE id = 'app_check_rank'),
+  '24 · references are off, so the other two share the weight 2:1');
+UPDATE criteria_catalog SET active = true WHERE id = 'safeguarding_references';
+SELECT check_assert((SELECT ai_rank_score = 33 FROM applications WHERE id = 'app_check_rank'),
+  '24 · ... and switching it on re-scores everybody');

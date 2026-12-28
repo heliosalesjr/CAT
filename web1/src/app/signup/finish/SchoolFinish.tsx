@@ -1,5 +1,6 @@
 "use client";
 
+import { CountryOptions } from "@/components/CountryOptions";
 import { useActionState, useState, useTransition } from "react";
 import {
   completeSchoolJoin,
@@ -307,7 +308,9 @@ function RegisterSchool({ email, onBack }: { email: string; onBack: () => void }
         </label>
         <label className="su-field">
           <span>Country</span>
-          <input name="country" required maxLength={100} />
+          <select name="country" required defaultValue="">
+            <CountryOptions />
+          </select>
         </label>
       </div>
 

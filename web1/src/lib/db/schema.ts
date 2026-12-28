@@ -2,7 +2,7 @@
 // Regenerate with `npm run db:types` after every migration;
 // `npm run db:types:check` fails if this file has drifted.
 //
-// 50 relations, 20 enums.
+// 51 relations, 20 enums.
 
 export type Json =
   | string | number | boolean | null
@@ -389,6 +389,13 @@ export type CandidatesWithRoleFamiliesRow = {
   role_families: RoleFamily[] | null;
 };
 
+/** Table `countries`. */
+export type CountriesRow = {
+  name: string;
+  continent: Continent;
+  aliases: string[];
+};
+
 /** Table `criteria_catalog`. */
 export type CriteriaCatalogRow = {
   id: string;
@@ -705,6 +712,8 @@ export type PostingApplicationsRow = {
   specialisms: string[] | null;
   curriculum_experience: Curriculum[] | null;
   current_country: string | null;
+  criterion_scores: Json | null;
+  criterion_notes: Json | null;
 };
 
 /** View `posting_locations`. */

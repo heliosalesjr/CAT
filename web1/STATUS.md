@@ -17,11 +17,11 @@ the pipeline and moves them along or ends it with a reason the candidate
 reads. A school now administers itself — its team, who may do what, invites,
 its own public page and its campuses — without anybody touching SQL, and a
 role is opened at a campus rather than at "the school". A founder verifies
-schools and confirms people from `/admin`. **What is still missing is the
-ranking itself** — an application is born unscored and waits for a job that
-does not exist yet — **and nothing can be tested by anyone who is not sitting
-at this machine**, because magic links are printed to the terminal and there
-is no email transport. That second one is now the thing in the way.
+schools and confirms people from `/admin`. Applications are scored by rules in the
+database and re-scored when the profile or the role changes. **What is in the
+way is that nothing can be tested by anyone who is not sitting at this
+machine**, because magic links are printed to the terminal and there
+is no email transport.
 
 ## Routes, and what is real
 
@@ -213,12 +213,10 @@ because of who needs to use this next.
   production. Until a provider exists, **nobody who is not at this keyboard
   can sign in** — not the co-founder, not a school, not a candidate. A real
   transport needs a verified domain, not an address.
-- **The ranking itself.** Every application is born
-  `rankable = false, not_rankable_reason = 'awaiting_ranking'` and nothing
-  flips it. The weights, the criteria and the explainability rules are all
-  settled; what is missing is the job that scores an application against the
-  ten criteria and writes `criterion_scores`, `criterion_notes` and
-  `ai_rank_score`. Until it exists every pipeline is in applied order.
+- **Reference requests, and so the references criterion.** The ranking is
+  computed by rules since 2026-12-28 (`0039`, `DECISIONS.md` "Ranking by
+  rules"); `safeguarding_references` stays off until a reference can be
+  verified.
 - **The last mockup dashboard**: `/dashboard/shortlists`.
 - **Editing a role after it is open.** Only the campus can be changed
   (`job_posting_set_campus`, 0035). Title, salary, housing, criteria — all of

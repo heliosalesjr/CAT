@@ -1,5 +1,6 @@
 "use client";
 
+import { CountryOptions } from "@/components/CountryOptions";
 import { useActionState, useState } from "react";
 import {
   addCampusAction,
@@ -16,6 +17,17 @@ function Said({ state }: { state: SchoolResult }) {
     <p className={"tm-said " + ("error" in state ? "tm-bad" : "tm-ok")} role="alert">
       {"error" in state ? state.error : state.ok}
     </p>
+  );
+}
+
+function CountryField({ value }: { value: string | null | undefined }) {
+  return (
+    <label className="sp-field">
+      <span>Country</span>
+      <select name="country" defaultValue={value ?? ""}>
+        <CountryOptions current={value} />
+      </select>
+    </label>
   );
 }
 
@@ -149,7 +161,7 @@ export function SchoolForm({
             <Field name="addressLine" label="Address" value={school.addressLine} maxLength={200} />
             <Field name="postalCode" label="Postcode" value={school.postalCode} maxLength={30} />
             <Field name="city" label="City" value={school.city} maxLength={100} />
-            <Field name="country" label="Country" value={school.country} maxLength={100} />
+            <CountryField value={school.country} />
           </div>
 
           <div className="su-actions">
@@ -220,7 +232,7 @@ export function SchoolForm({
                     <div className="sp-grid">
                       <Field name="name" label="Campus name" value={c.name} required />
                       <Field name="city" label="City" value={c.city} />
-                      <Field name="country" label="Country" value={c.country} />
+                      <CountryField value={c.country} />
                       <Field name="address" label="Address" value={c.addressLine} />
                     </div>
                     <div className="su-actions">
@@ -242,7 +254,7 @@ export function SchoolForm({
           <div className="sp-grid">
             <Field name="name" label="Campus name" value="" placeholder="Busan" required />
             <Field name="city" label="City" value="" />
-            <Field name="country" label="Country" value="" />
+            <CountryField value="" />
             <Field name="address" label="Address" value="" />
           </div>
           <div className="su-actions">

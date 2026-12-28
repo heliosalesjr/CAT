@@ -478,6 +478,8 @@ try {
   n.criteria_catalog = await insert('criteria_catalog', data.criteriaCatalog, (c) => ({
     id: c.id, label: c.label, short_label: c.shortLabel, description: c.description,
     measured_from: c.measuredFrom, sort_order: data.criteriaCatalog.indexOf(c),
+    // Off until a reference can actually be verified (0039).
+    active: c.id !== 'safeguarding_references',
   }));
 
   n.job_postings = await insert('job_postings', data.jobPostings, (j) => ({

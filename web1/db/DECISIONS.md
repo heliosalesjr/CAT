@@ -431,3 +431,24 @@ cannot sponsor a permit and that nothing about their profile is at fault. The
 candidate reads it **before** applying. The landing page promises zero
 silence; a refusal with no reason would be the smallest version of the thing
 this platform exists to replace.
+
+---
+
+# Ranking by rules — decided 2026-12-28
+
+`CLAUDE.md` names the Claude API for ranking. The founder chose rules in SQL
+first (`0039_ranking_by_rules`): all ten criteria are facts the profile and the
+role already hold, so the answer is instant, free, repeatable and explainable.
+A model can come back where there is free text to read.
+
+- Every application is scored when it is made and re-scored when the profile,
+  the role's criteria, subjects, curricula, start date or campus, or the
+  country of the campus or school changes. `rerank_everything()` after moving
+  `rankable_threshold()`.
+- `safeguarding_references` is **inactive** until a reference can be verified.
+  Roles that chose it keep it; the other criteria share its weight.
+- Countries are one list (`countries`, mirrored in `src/lib/countries.ts`).
+  Region is the continent of the campus country; `schools.region` is not read.
+- A passport of the country scores as local hire. Living there without one
+  does not: right to work is not collected.
+
