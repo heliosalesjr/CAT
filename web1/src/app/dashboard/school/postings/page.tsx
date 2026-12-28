@@ -164,7 +164,8 @@ function Row({ p, tab, canPost }: { p: ListedPosting; tab: TabId; canPost: boole
     <li className="lrow rrow" data-state={state} data-tab={tab}>
       <span className="lrow-body">
         <span className="lrow-title">
-          <Link href={tab === "drafts" ? `/dashboard/school/postings/${p.id}/edit` : `/dashboard/school/postings/${p.id}`}>{p.title}</Link>
+          <Link className="row-link"
+                href={tab === "drafts" ? `/dashboard/school/postings/${p.id}/edit` : `/dashboard/school/postings/${p.id}`}>{p.title}</Link>
           {tab !== "live" && (
             <span className={`chip chip-${p.status === "posted" ? "positive" : p.status === "draft" || p.status === "on_hold" ? "caution" : "neutral"}`}>
               {STATUS_WORD[p.status] ?? p.status}

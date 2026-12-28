@@ -444,7 +444,9 @@ function Role({ p, widest }: { p: PostingWithPipeline; widest: number }) {
     <article className="pipe-row" data-severity={severity}>
       <div className="pipe-head">
         <div className="pipe-title">
-          <h3>{p.title}</h3>
+          <h3>
+            <Link href={`/dashboard/school/postings/${p.id}`} className="row-link">{p.title}</Link>
+          </h3>
           <span className="pipe-meta readout">
             {STATUS_WORD[p.status] ?? p.status}
             {" · "}{p.roleFamily.replace(/_/g, " ")}
@@ -452,14 +454,15 @@ function Role({ p, widest }: { p: PostingWithPipeline; widest: number }) {
             {p.closed > 0 && ` · ${p.closed} closed`}
           </span>
         </div>
-        <Link href={`/dashboard/school/postings/${p.id}`} className="pipe-go">
+        {/* Says what is waiting there. Not a second link: the whole row is one. */}
+        <span className="pipe-cue">
           <span className="readout">
             {p.owedResponse > 0
               ? `${p.owedResponse} awaiting a reply`
               : all > 0 ? "Pipeline" : "Open the posting"}
           </span>
           <span aria-hidden="true">&rarr;</span>
-        </Link>
+        </span>
       </div>
 
       <div className="pipe-bar-wrap">

@@ -1555,20 +1555,34 @@
 /* The way into a role, at the right edge where the eye lands last. Takes
    .pipe-lead's shape without its score furniture, since nothing is ranked
    yet and an empty score slot would read as a missing number. */
-.pipe-go {
-  display: inline-flex; align-items: baseline; gap: 7px; flex: 0 0 auto;
-  text-decoration: none; padding: 8px 10px; margin: -8px -10px;
-  border-right: 2px solid transparent;
-  transition: background-color 130ms ease, border-color 130ms ease;
+.pipe-cue { display: inline-flex; align-items: baseline; gap: 7px; flex: 0 0 auto; }
+.pipe-cue > span[aria-hidden] { color: var(--accent-ink); transition: transform 160ms var(--ease-out); }
+
+/* ---- a row with one destination -------------------------------------- */
+
+/* One link, on the title, stretched over its row: the whole row is the
+   target, the keyboard stops once, and open-in-new-tab still works. Anything
+   else clickable in the row has to sit above it. Rows that offer actions, like
+   the candidates', link the name only. */
+.pipe-row, .rrow { position: relative; }
+.row-link {
+  color: inherit; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 260ms var(--ease-out);
 }
-.pipe-go > span[aria-hidden] { color: var(--accent-ink); }
+/* z-index so the bars, which animate, do not end up on top of it. */
+.row-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.row-link:focus-visible { outline: none; }
+.row-link:focus-visible::after { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.rrow .lrow-side .btn, .rrow .rmenu { position: relative; z-index: 2; }
+.rrow .rmenu[open] { z-index: 20; }
 @media (hover: hover) and (pointer: fine) {
-  .pipe-go:hover { background: var(--surface-sunken); border-right-color: var(--accent-ink); }
+  .pipe-row:hover .row-link, .rrow:hover .row-link { background-size: 100% 1px; }
+  .pipe-row:hover .pipe-cue > span[aria-hidden] { transform: translateX(3px); }
+  .rrow:hover { background: var(--surface-raised); }
 }
-.pipe-go:active { transform: scale(0.985); }
-@media (max-width: 640px) {
-  .pipe-go { border-right: 0; border-left: 2px solid var(--rule);
-             padding-left: 10px; margin-left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .row-link, .pipe-cue > span[aria-hidden] { transition: none; }
 }
 
 /* ---- a plain list row -------------------------------------------------
@@ -1592,7 +1606,7 @@
 }
 .lrow-title a { text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
-  .lrow-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .lrow-title a:not(.row-link):hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 /* Two separate facts per row, on their own lines: what the row IS, and what
    is true about it right now. On one line they ran together into a string of
