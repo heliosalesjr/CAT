@@ -73,7 +73,7 @@ export default async function SchoolDashboard({
     return (
       <main className="dash-wrap">
         <Chrome school={school} me={me} firstName={firstName} verified={verified}
-                canPost={false} canManageUsers={false} canEditSchool={false} />
+                canSeePostings={false} canManageUsers={false} canEditSchool={false} />
         <p className="note">
           <strong>We are still confirming that you work at {school.name}.</strong>{" "}
           Until someone has, your account can sign in and nothing more — not a
@@ -107,7 +107,7 @@ export default async function SchoolDashboard({
   return (
     <main className="dash-wrap">
       <Chrome school={school} me={me} firstName={firstName} verified={verified}
-              canPost={permissions.includes("post_jobs")}
+              canSeePostings
               canManageUsers={permissions.includes("manage_users")}
               canEditSchool={permissions.includes("edit_school")} />
 
@@ -187,13 +187,13 @@ export default async function SchoolDashboard({
 }
 
 function Chrome({
-  school, me, firstName, verified, canPost, canManageUsers, canEditSchool,
+  school, me, firstName, verified, canSeePostings, canManageUsers, canEditSchool,
 }: {
   school: Camelize<SchoolsRow>;
   me: Camelize<SchoolUsersRow>;
   firstName: string;
   verified: boolean;
-  canPost: boolean;
+  canSeePostings: boolean;
   canManageUsers: boolean;
   canEditSchool: boolean;
 }) {
@@ -224,9 +224,9 @@ function Chrome({
             Team
           </Link>
         )}
-        {canPost && (
-          <Link className="btn btn-accent" href="/dashboard/school/postings/new">
-            New job posting
+        {canSeePostings && (
+          <Link className="btn btn-accent" href="/dashboard/school/postings">
+            Job postings
           </Link>
         )}
       </span>

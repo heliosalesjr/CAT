@@ -1831,12 +1831,53 @@
 }
 
 .pf-field[data-bad] input,
-.pf-field[data-bad] select,
-/* Chosen countries in a box, the control that adds one under it. */
-.country-list { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.country-list .pf-tags { align-self: stretch; }
-.country-list > select:not([multiple]) { width: auto; min-width: 14rem; }
-.pf-field[data-bad] .pf-tags { border-color: var(--critical, #b3261e); }
+.pf-field[data-bad] select { border-color: var(--critical, #b3261e); }
+
+/* Several countries: one field, the chosen ones and the search that adds the
+   next inside it, the list opening under it. The input selectors are long on
+   purpose — the forms around it style every input they contain. */
+.country-list { position: relative; display: block; }
+.cl-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 7px; background: var(--surface);
+  border: 1px solid var(--border-control); cursor: text;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.cl-box:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.country-list[data-disabled] .cl-box { border-color: var(--rule); cursor: default; }
+.country-list .pf-chip {
+  gap: 4px; min-height: 30px; padding: 0 3px 0 10px;
+  background: var(--surface-sunken); border-color: transparent;
+  color: var(--ink); font-weight: 500;
+}
+.country-list[data-disabled] .pf-chip { padding-right: 10px; }
+.country-list .pf-chip button {
+  display: inline-grid; place-items: center; width: 24px; height: 24px;
+  padding: 0; font-size: 16px; color: var(--ink-muted); opacity: 1;
+}
+.country-list .pf-chip button:hover { background: var(--surface); color: var(--ink); }
+.dash .country-list input.cl-input {
+  flex: 1 1 12rem; width: auto; min-width: 12rem; height: 30px;
+  padding: 0 6px; border: 0; outline: none; background: transparent;
+  font: inherit; font-size: 14px; color: var(--ink);
+}
+.cl-menu {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0;
+  display: block; width: min(22rem, 100%);
+  background: var(--surface); border: 1px solid var(--border-control);
+  box-shadow: 0 12px 28px -12px rgb(25 48 77 / 0.28);
+}
+.cl-list { display: block; max-height: 264px; overflow-y: auto; overscroll-behavior: contain; }
+.cl-option, .cl-none { display: block; padding: 8px 14px; font-size: 14px; color: var(--ink); }
+.cl-option { cursor: pointer; }
+.cl-option[aria-selected="true"] { background: var(--surface-sunken); }
+.cl-none { color: var(--ink-subtle); }
+.pf-field[data-bad] .cl-box { border-color: var(--critical, #b3261e); }
+/* The profile's sections clip their contents to animate open; let the list out
+   while somebody is in it. */
+.pf-body[data-open] .pf-clip:has(.cl-menu) { overflow: visible; }
+.country-list ~ .su-hint { margin-top: 2px; }
+.np .su-field + .pf-bool { margin-top: 18px; }
 
 .pf-problem { font-size: 12.5px; color: var(--critical, #b3261e); }
 .pf-ok { color: var(--positive); }
