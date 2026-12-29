@@ -124,7 +124,9 @@ export type OwedApplication = {
   postingTitle: string;
   candidateId: string;
   candidateName: string;
-  headline: string | null;
+  subjects: string[];
+  specialisms: string[];
+  yearsExperience: number;
   stage: ApplicationStage;
   appliedAt: Date;
   rankable: boolean;
@@ -168,7 +170,9 @@ export async function applicationsOwedResponse(
     posting_title: string;
     candidate_id: string;
     candidate_name: string;
-    headline: string | null;
+    subjects: string[];
+    specialisms: string[];
+    years_experience: number;
     stage: ApplicationStage;
     applied_at: Date;
     rankable: boolean;
@@ -180,7 +184,7 @@ export async function applicationsOwedResponse(
     // a component that reads `Date.now()` while rendering is not a function
     // of its props.
     `SELECT a.application_id, a.job_posting_id AS posting_id, p.title AS posting_title,
-            a.candidate_id, a.candidate_name, a.headline, a.stage, a.applied_at,
+            a.candidate_id, a.candidate_name, a.subjects, a.specialisms, a.years_experience, a.stage, a.applied_at,
             a.rankable, a.not_rankable_reason,
             EXTRACT(DAY FROM now() - a.applied_at)::int AS days_waiting
      FROM   posting_applications a

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { stageLabel } from "@/lib/vocabulary";
+import { profileLine, stageLabel } from "@/lib/vocabulary";
 import { StageActions } from "../../StageActions";
 
 type Row = {
   applicationId: string;
   candidateId: string;
   candidateName: string;
-  headline: string | null;
+  subjects: string[] | null;
+  specialisms: string[] | null;
   stage: string;
   profileCompleteness: number;
   yearsExperience: number;
@@ -178,16 +179,12 @@ function Group({
                   <span className="chip chip-caution">owes an answer</span>
                 )}
               </span>
-              {r.headline && <p className="cand-headline">{r.headline}</p>}
+              {profileLine(r) && <p className="cand-headline">{profileLine(r)}</p>}
 
               <dl className="cand-facts">
                 <div>
                   <dt className="readout">Applied</dt>
                   <dd className="num">{appliedOn(r.appliedAt)}</dd>
-                </div>
-                <div>
-                  <dt className="readout">Experience</dt>
-                  <dd className="num">{r.yearsExperience} years</dd>
                 </div>
                 <div>
                   <dt className="readout">Profile</dt>

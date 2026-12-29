@@ -13,6 +13,7 @@ import { JobSuggestions } from "@/components/dashboard/JobSuggestions";
 import { TeacherSwitch } from "@/components/dashboard/TeacherSwitch";
 import { EmptyStage } from "@/components/dashboard/EmptyStage";
 import { candidateById } from "@/lib/db/candidates";
+import { profileLine } from "@/lib/vocabulary";
 import {
   candidateApplicationCards,
   candidateDashboardSummary,
@@ -84,7 +85,7 @@ export default async function TeacherDashboard({
             <span className="label">{candidate.currentSchool ?? "Not currently placed"}</span>
             <h1>{candidate.firstName} {candidate.lastName}</h1>
             <span className="readout">
-              {[candidate.headline, where].filter(Boolean).join(" · ") ||
+              {[profileLine(candidate), where].filter(Boolean).join(" · ") ||
                 "Your profile does not say what you do yet"}
             </span>
           </div>

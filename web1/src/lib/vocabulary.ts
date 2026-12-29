@@ -74,3 +74,25 @@ export const PERMISSION_WORD: Record<string, string> = {
   edit_ranking_criteria: "Set the ranking criteria",
   edit_school: "Edit the school page",
 };
+
+/* ------------------------------------------------------- who somebody is */
+
+/**
+ * The line under a name: "Mathematics teacher · 8 years". Composed from the
+ * profile, so it is never stale and reads the same for everybody. It replaced
+ * the typed headline, which the form stopped asking for in 0024. Null when the
+ * profile says neither.
+ */
+export function profileLine(p: {
+  subjects?: string[] | null;
+  specialisms?: string[] | null;
+  yearsExperience?: number | null;
+}): string | null {
+  const what = p.subjects?.length
+    ? `${p.subjects.slice(0, 2).join(" and ")} teacher`
+    : p.specialisms?.slice(0, 2).join(" and ");
+  const years = p.yearsExperience
+    ? `${p.yearsExperience} year${p.yearsExperience === 1 ? "" : "s"}`
+    : null;
+  return [what, years].filter(Boolean).join(" · ") || null;
+}

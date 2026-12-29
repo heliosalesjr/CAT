@@ -23,7 +23,7 @@ import { one } from "@/lib/db/client";
 import { postingsWithPipeline, type PostingWithPipeline } from "@/lib/db/postings";
 import type { Camelize, SchoolUsersRow, SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
-import { ROLE_TITLE, STAGE_LABEL, stageLabel } from "@/lib/vocabulary";
+import { ROLE_TITLE, STAGE_LABEL, profileLine, stageLabel } from "@/lib/vocabulary";
 import { signInPath } from "@/lib/next-path";
 
 export const metadata = { title: "School dashboard — Class Act Talent" };
@@ -417,7 +417,7 @@ function Owed({ a }: { a: OwedApplication }) {
           {stageLabel(a.stage)} · {a.postingTitle}
         </span>
         <span className="queue-context readout">
-          {a.headline ??
+          {profileLine(a) ??
             (a.notRankableReason === "profile_incomplete"
               ? "profile below the threshold, so unranked"
               : "awaiting ranking")}
