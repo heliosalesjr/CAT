@@ -32,6 +32,8 @@ export type FieldKind =
   | "bool"
   /** Free list — the person types their own values. */
   | "tags"
+  /** A list chosen from the country list. */
+  | "countries"
   /** A list chosen from the catalog in 0017. */
   | "subjects"
   | "specialisms"
@@ -169,7 +171,7 @@ export const PROFILE_SECTIONS: ProfileSection[] = [
       {
         name: "nationalities",
         label: "All passports held",
-        kind: "tags",
+        kind: "countries",
         hint: "A second passport often changes which countries can hire you.",
       },
       { name: "languages", label: "Languages", kind: "tags" },
@@ -480,6 +482,7 @@ export function parseProfileForm(form: FormData): ParsedProfile {
         patch[name] = form.get(name) === "on" || form.get(name) === "true";
         break;
       }
+      case "countries":
       case "tags": {
         patch[name] = splitTags(form.getAll(name));
         break;

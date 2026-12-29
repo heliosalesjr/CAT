@@ -8,24 +8,19 @@ do not: **what actually exists right now, and what only looks like it does.**
 Read it first in a new session. It is the cheapest way to avoid rebuilding
 something that is already there, or trusting a screen that is a mockup.
 
-## Next session — left open on 2026-12-28
+## Next session — updated 2026-12-29
 
-In this order unless the founder says otherwise.
+In this order unless the founder says otherwise. The founder checked the
+ranking, country lists, "job posting" wording and clickable rows in the browser
+and is happy with them for now.
 
-1. **Look at the screens in a signed-in browser.** Built and checked in code,
-   never seen in the real app: the score, sort and "reason / concern" lines on
-   a posting's pipeline; reordering criteria and saving; the country lists on
-   the profile, school and signup forms; the "job posting" wording; the
-   clickable posting rows and their menu.
-2. **Ranking, which the founder wants to keep working on.**
+1. **Ranking, which the founder wants to keep working on.**
    - The scoring scales in `0039` were chosen by Claude and need the
      co-founder's eye (experience, degree, availability, leadership, local
      hire; 60 when the role does not ask).
    - `safeguarding_references` stays off until a referee can be asked and the
      answer verified, which also needs email.
-   - "All passports held" and a posting's excluded nationalities are still
-     typed by hand. The database corrects known spellings only.
-3. **Email transport** — still what stops anyone else testing.
+2. **Email transport** — still what stops anyone else testing.
 
 Small: `npm run typecheck` passes `--no-lint`, which this Next no longer
 accepts; `npx next typegen && npx tsc --noEmit` does the job meanwhile.

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { createPostingAction, type PostingState } from "./actions";
 import { updatePostingAction } from "../[id]/edit/actions";
+import { CountryListField } from "@/components/CountryListField";
 import { CriteriaPicker, type CriterionOption } from "./CriteriaPicker";
 import {
   CURRICULA,
@@ -344,14 +345,14 @@ export function PostingForm({
           </span>
         </label>
 
-        <label className="su-field">
+        <div className="su-field">
           <span>Nationalities you cannot hire</span>
-          <input name="excludedNationalities" disabled={lock} placeholder="Separate with commas" defaultValue={d?.excludedNationalities.join(", ") ?? ""} />
+          <CountryListField name="excludedNationalities" initial={d?.excludedNationalities} disabled={lock} />
           <span className="su-hint">
             Work-permit reasons only. Candidates are told before they apply,
             rather than rejected silently afterwards.
           </span>
-        </label>
+        </div>
 
         <label className="pf-bool">
           <input type="checkbox" name="coverLetterRequired" disabled={lock} defaultChecked={d?.coverLetterRequired} />

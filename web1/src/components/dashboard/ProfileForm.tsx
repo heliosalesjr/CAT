@@ -1,5 +1,6 @@
 "use client";
 
+import { CountryList } from "@/components/CountryList";
 import { useActionState, useState } from "react";
 import type { CandidateDoc, CandidateRef } from "@/lib/dashboard-data";
 import {
@@ -254,7 +255,7 @@ function FieldInput({
 
   // A <label> hands every click inside it to its first control, which is
   // fine for one input and wrong for a list of rows with their own buttons.
-  const Frame = field.kind === "degrees" ? "div" : "label";
+  const Frame = field.kind === "degrees" || field.kind === "countries" ? "div" : "label";
 
   return (
     <Frame
@@ -345,6 +346,11 @@ function FieldInput({
           readOnly={readOnly}
           filterable
         />
+      ) : field.kind === "countries" ? (
+        <>
+          <input type="hidden" name={`${name}__sent`} value="1" />
+          <CountryList name={name} values={asStrings(value)} onChange={onChange} disabled={readOnly} />
+        </>
       ) : field.kind === "tags" ? (
         <Tags
           name={name}
@@ -682,6 +688,7 @@ function initial(profile: Record<string, unknown>): Values {
           v[f.name] = raw === true;
           break;
         case "tags":
+        case "countries":
         case "subjects":
         case "specialisms":
         case "curricula":

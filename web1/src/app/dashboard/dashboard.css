@@ -1832,6 +1832,10 @@
 
 .pf-field[data-bad] input,
 .pf-field[data-bad] select,
+/* A select inside a tag box: the box is the border, so the control has none. */
+.pf-tags select.pf-tag-input { border: 0; background: none; font-size: 14px; width: auto; }
+.pf-tags select.pf-tag-input:focus-visible { outline: 2px solid var(--accent-ink); }
+select.pf-tag-input:disabled { display: none; }
 .pf-field[data-bad] .pf-tags { border-color: var(--critical, #b3261e); }
 
 .pf-problem { font-size: 12.5px; color: var(--critical, #b3261e); }
