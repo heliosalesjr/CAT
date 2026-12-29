@@ -12,14 +12,12 @@ something that is already there, or trusting a screen that is a mockup.
 
 In this order unless the founder says otherwise.
 
-1. **The 11 `db:smoke` failures** (195 pass), unchanged since 2026-12-26 and
-   still not investigated: `docs/smoke-failures-2026-12-26.md`.
-2. **Look at the screens in a signed-in browser.** Built and checked in code,
+1. **Look at the screens in a signed-in browser.** Built and checked in code,
    never seen in the real app: the score, sort and "reason / concern" lines on
    a posting's pipeline; reordering criteria and saving; the country lists on
    the profile, school and signup forms; the "job posting" wording; the
    clickable posting rows and their menu.
-3. **Ranking, which the founder wants to keep working on.**
+2. **Ranking, which the founder wants to keep working on.**
    - The scoring scales in `0039` were chosen by Claude and need the
      co-founder's eye (experience, degree, availability, leadership, local
      hire; 60 when the role does not ask).
@@ -27,7 +25,7 @@ In this order unless the founder says otherwise.
      answer verified, which also needs email.
    - "All passports held" and a posting's excluded nationalities are still
      typed by hand. The database corrects known spellings only.
-4. **Email transport** — still what stops anyone else testing.
+3. **Email transport** — still what stops anyone else testing.
 
 Small: `npm run typecheck` passes `--no-lint`, which this Next no longer
 accepts; `npx next typegen && npx tsc --noEmit` does the job meanwhile.
@@ -194,7 +192,7 @@ across thirty-five migrations. `db/check.mjs` asserts the refusals.
 
 ```bash
 npm run db:check        # 259 assertions about what the schema refuses
-npm run db:smoke        # 206 assertions about the TypeScript; 11 fail, see above
+npm run db:smoke        # 206 assertions about the TypeScript that talks to it
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run lint            # ESLint, on the Next rules — there was none until 2026-11-30
 npm run css:check       # every var(--x) against the tokens in scope on its route

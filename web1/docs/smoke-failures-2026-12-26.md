@@ -1,4 +1,10 @@
-# db:smoke failures — found 2026-12-26 (URGENT, first thing next session)
+# db:smoke failures — found 2026-12-26 (resolved 2026-12-29)
+
+**Resolved 2026-12-29: all 11 were the test, none the product.** 206 pass.
+`next` expected `/signup` after sign-in had moved to `/login`; three sent
+`headline`, which the form stopped asking for in `0024`; six named `tch_0001`
+as a partner by an address the bundle's candidates do not have. What follows is
+the record as it was found.
 
 `npm run db:smoke` finished with **195 passed, 11 FAILED**. Not yet investigated.
 

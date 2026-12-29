@@ -530,7 +530,7 @@ check(
 // the data layer accepts.
 {
   const f = new FormData();
-  f.set("headline", "  DP Chemistry teacher  ");
+  f.set("currentCity", "  Bogotá  ");
   f.set("yearsExperience", "9");
   f.set("availableFrom", "2027-08-01");
   f.set("languages", "English, Spanish\nFrench");
@@ -552,7 +552,7 @@ check(
   const { patch, families, degrees, problems } = parseProfileForm(f);
 
   check(problems.length === 0, "a well-filled form parses with no complaints");
-  check(patch.headline === "DP Chemistry teacher", "text is trimmed");
+  check(patch.currentCity === "Bogotá", "text is trimmed");
   check(
     patch.shortBio === "Nine years of DP Chemistry across three continents.",
     "a bio is trimmed the same way one line of text is",
@@ -650,13 +650,13 @@ check(
 // And the patch the parser produces goes through the data layer unchanged.
 {
   const f = new FormData();
-  f.set("headline", "Parsed end to end");
+  f.set("shortBio", "Parsed end to end");
   f.append("subjects", "Mathematics");
   f.set("roleFamilies__sent", "1");
   f.append("roleFamilies", "teacher");
   const { patch, families } = parseProfileForm(f);
   const saved = await updateCandidate(fresh.id, patch);
-  check(saved.headline === "Parsed end to end", "the parsed patch saves");
+  check(saved.shortBio === "Parsed end to end", "the parsed patch saves");
   check(
     JSON.stringify(saved.subjects) === '["Mathematics"]',
     "... including a catalog-backed list",
@@ -672,7 +672,7 @@ check(
   const f = new FormData();
   f.set("firstName", "Perfil");
   f.set("lastName", "Real");
-  f.set("headline", "DP Chemistry teacher, 9 years");
+  f.set("shortBio", "DP Chemistry teacher, 9 years");
   f.set("nationality", "United States");
   f.set("subjects__sent", "1");
   f.append("subjects", "Chemistry");
@@ -711,7 +711,7 @@ check(
     "the number the form shows is the number the database holds",
   );
   check(after!.profileCompleteness > before, "and it went up");
-  check(after!.headline === "DP Chemistry teacher, 9 years", "text landed");
+  check(after!.shortBio === "DP Chemistry teacher, 9 years", "text landed");
   check(
     JSON.stringify(after!.subjects) === '["Chemistry","General Science"]',
     "a catalog-backed list landed in order",
@@ -755,22 +755,33 @@ check(
 // The household: two answers in, one derived number out, and a partner named
 // by an address the database turns into a link.
 {
+  // The partner has to be somebody with an account, and the bundle's
+  // candidates have no address to be found by.
+  const partner = await createCandidate({
+    authUserId: await makeIdentity("partner.smoke@example.test"),
+    email: "partner.smoke@example.test",
+    firstName: "Partner",
+    lastName: "Smoke",
+    timezone: "UTC",
+  });
+  made.candidates.push(partner.id);
+
   const f = new FormData();
   f.set("partnerRelocating__sent", "1");
   f.set("partnerRelocating", "true");
   f.set("children", "2");
-  f.set("partnerEmail", "  D.Francis@example.test  ");
+  f.set("partnerEmail", "  Partner.Smoke@example.test  ");
   const result = await applyProfileSave(fresh.id, f);
   check(result?.status === "saved", "a household saves");
   const after = await candidateById(fresh.id);
   check(after?.children === 2 && after.partnerRelocating === true, "both answers landed");
   check(after?.dependents === 3, "... and dependents is the two of them added up");
   check(
-    after?.partnerCandidateId === "tch_0001",
+    after?.partnerCandidateId === partner.id,
     "an address is resolved to the account behind it",
   );
   check(
-    (await partnerEmailFor(fresh.id))?.toLowerCase() === "d.francis@example.test",
+    (await partnerEmailFor(fresh.id))?.toLowerCase() === "partner.smoke@example.test",
     "... and reads back as the address, for the form to show",
   );
 
@@ -1335,7 +1346,7 @@ check(
     "... including a deep one",
   );
   check(
-    signInPath("/admin") === "/signup?next=%2Fadmin",
+    signInPath("/admin") === "/login?next=%2Fadmin",
     "... and it is carried encoded, so a path with a & in it cannot add a parameter",
   );
 
@@ -1356,8 +1367,8 @@ check(
     "everything that is not a path on this origin is refused",
   );
   check(
-    refused.every((v) => signInPath(v) === "/signup"),
-    "... and the caller falls back to plain /signup rather than to the input",
+    refused.every((v) => signInPath(v) === "/login"),
+    "... and the caller falls back to plain /login rather than to the input",
   );
   check(safeNext("/" + "a".repeat(600)) === null, "an absurdly long one is refused too");
   check(safeNext(undefined) === null && safeNext(42) === null,
