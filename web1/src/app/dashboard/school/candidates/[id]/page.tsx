@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { candidateApplicationsAt, candidateForSchool } from "@/lib/db/applications";
 import { degreesFor } from "@/lib/db/candidates";
-import { schoolUserHas } from "@/lib/db/actors";
+import { permissionsFor, schoolUserHas } from "@/lib/db/actors";
 import { StageActions } from "../../StageActions";
 import { currentActor } from "@/lib/session";
 import { signInPath } from "@/lib/next-path";
@@ -40,6 +40,9 @@ export default async function CandidatePage({
   const actor = await currentActor();
   if (!actor) redirect(signInPath(`/dashboard/school/candidates/${id}`));
   if (actor.type !== "school_user") redirect("/dashboard/teacher");
+  // Unconfirmed at this school means no permissions at all, and nothing about
+  // it to read. The dashboard is where that is explained.
+  if ((await permissionsFor(actor.id)).length === 0) redirect("/dashboard/school");
   if (!ID.test(id)) notFound();
 
   const [c, apps] = await Promise.all([

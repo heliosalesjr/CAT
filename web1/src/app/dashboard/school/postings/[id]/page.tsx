@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { schoolUserHas } from "@/lib/db/actors";
+import { permissionsFor, schoolUserHas } from "@/lib/db/actors";
 import { campusesAt } from "@/lib/db/school-profile";
 import { MoveCampus } from "./MoveCampus";
 import { applicationsForPosting, type PostingApplication } from "@/lib/db/applications";
@@ -43,6 +43,9 @@ export default async function PostingPage({
   const actor = await currentActor();
   if (!actor) redirect(signInPath(`/dashboard/school/postings/${id}`));
   if (actor.type !== "school_user") redirect("/dashboard/teacher");
+  // Unconfirmed at this school means no permissions at all, and nothing about
+  // it to read. The dashboard is where that is explained.
+  if ((await permissionsFor(actor.id)).length === 0) redirect("/dashboard/school");
 
   const posting = await postingById(id);
   // Not an authorisation check dressed as a lookup: a posting at another

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { one } from "@/lib/db/client";
-import { schoolUserHas } from "@/lib/db/actors";
+import { permissionsFor, schoolUserHas } from "@/lib/db/actors";
 import { postingsForList, type ListedPosting } from "@/lib/db/postings";
 import type { SchoolsRow } from "@/lib/db/schema";
 import { currentActor } from "@/lib/session";
@@ -42,6 +42,9 @@ export default async function PostingsPage({
   const actor = await currentActor();
   if (!actor) redirect(signInPath("/dashboard/school/postings"));
   if (actor.type !== "school_user") redirect("/dashboard/teacher");
+  // Unconfirmed at this school means no permissions at all, and nothing about
+  // it to read. The dashboard is where that is explained.
+  if ((await permissionsFor(actor.id)).length === 0) redirect("/dashboard/school");
 
   const sp = (await searchParams) as Record<string, string | undefined>;
   const [school, postings, canPost] = await Promise.all([

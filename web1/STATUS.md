@@ -22,6 +22,15 @@ and is happy with them for now.
      answer verified, which also needs email.
 2. **Email transport** — still what stops anyone else testing.
 
+Still to check in the browser, from the end of 2026-12-29:
+
+- The country field (search inside the field) on the posting form and on the
+  candidate profile. Tested on a temporary page only, not on either screen.
+- The dashboard's green button, now "Job postings", goes to the list.
+- An unconfirmed school user opening `/dashboard/school/postings`, a pipeline
+  or a candidate should land on the dashboard. Typechecked and linted, never
+  run with such an account.
+
 Small: `npm run typecheck` passes `--no-lint`, which this Next no longer
 accepts; `npx next typegen && npx tsc --noEmit` does the job meanwhile.
 
