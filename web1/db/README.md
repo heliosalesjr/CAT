@@ -88,6 +88,24 @@ truncated by a stray flag.
 | `0020_platform_actions` | verify a school, confirm a user, prove a domain — each logged |
 | `0021_posting_a_role` | a role is live only at a verified school; its author must hold `post_jobs` |
 | `0022_applying` | applying, the pipeline move, and the two kinds of unscored |
+| `0023_candidate_degrees` | every degree a candidate holds, not only the highest |
+| `0024_bio_person_and_household` | a short bio instead of a headline; partner and children; date of birth and gender |
+| `0025_continents_posting_and_certificate` | regions as continents; the teaching certificate counts only for classroom posts |
+| `0026_changing_who_administers` | changing a colleague's role; a school always keeps an admin |
+| `0027_team_invites_and_removal` | removing somebody (soft delete) and pending invites |
+| `0028_per_person_permissions` | granting or taking back one permission for one person |
+| `0029_edit_school_permission` | the `edit_school` permission |
+| `0030_campuses_and_school_profile` | campuses, and who may describe the school |
+| `0031_every_school_starts_with_a_campus` | a new school gets a campus by trigger |
+| `0032_a_posting_defaults_to_the_campus` | a posting with no campus gets the default one |
+| `0033_the_candidate_reads_the_campus` | candidates see the campus location |
+| `0034_a_closed_campus_frees_its_name` | a closed campus no longer holds its name |
+| `0035_what_a_role_offers` | alternate titles, three housing answers, gross and net pay |
+| `0036_a_role_has_a_life` | pause, close, archive and reopen a posting |
+| `0037_duplicate_a_role` | a new draft copied from an existing posting |
+| `0038_a_draft_may_be_unfinished` | drafts may be incomplete; live postings may not |
+| `0039_ranking_by_rules` | the ranking, computed in SQL; one country list |
+| `0040_job_postings_not_roles` | wording only: "job posting" in messages people read |
 
 `0012`–`0022` implement the fifteen decisions recorded in
 [`DECISIONS.md`](DECISIONS.md) — six about who acts on the platform, five about
@@ -166,10 +184,10 @@ wrong on every other day. Counters that are expensive to recompute per request
 
 ## What has actually been run
 
-All twenty-two migrations have been applied, in order, to a real PostgreSQL
+The first twenty-two migrations were applied, in order, to a real PostgreSQL
 18.6 on Neon and 16.2 locally — and the bundle loaded into it, all 155 applications and 192 role-family
 declarations, with every post-load check passing. `npm run db:check` then
-asserts the fifteen decisions behave (139 assertions, mostly about what the
+asserts the fifteen decisions behave (mostly about what the
 database *refuses*), inside a transaction it rolls back.
 
 That run is what turned up the defects below, none of which the parser or the

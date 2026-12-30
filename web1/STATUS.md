@@ -1,4 +1,4 @@
-# Where this is, 2026-12-28
+# Where this is, 2026-12-30
 
 A map, not a tour. `CLAUDE.md` says what the product is, `db/DECISIONS.md` why
 the schema is shaped as it is, `db/README.md` how the database and data layer
@@ -8,7 +8,7 @@ do not: **what actually exists right now, and what only looks like it does.**
 Read it first in a new session. It is the cheapest way to avoid rebuilding
 something that is already there, or trusting a screen that is a mockup.
 
-## Next session — updated 2026-12-29
+## Next session — updated 2026-12-30
 
 In this order unless the founder says otherwise. The founder checked the
 ranking, country lists, "job posting" wording and clickable rows in the browser
@@ -21,6 +21,11 @@ and is happy with them for now.
    - `safeguarding_references` stays off until a referee can be asked and the
      answer verified, which also needs email.
 2. **Email transport** — still what stops anyone else testing.
+
+**Planned for a session of a few hours (noted 2026-12-30):** put the project
+online — Resend on `classacttalent.com`, the sender in `src/lib/email/`, a
+separate Neon branch, Cloud Run, a staff seat. The order and commands are in
+`README.md`, "Putting it where other people can reach it".
 
 ## In one paragraph
 
@@ -177,14 +182,13 @@ button, a script — inherits every rule for free.
 | Access logs are append-only | `0014` | triggers on `document_access_log`, `audit_log` |
 | Completeness is computed, never written by the app | `0018` | `candidates_set_completeness` |
 
-Thirty-six triggers, eighty-five functions, eighteen views and twenty enums
-across thirty-five migrations. `db/check.mjs` asserts the refusals.
+The rules are spread over the files in `db/migrations/`. `db/check.mjs` asserts the refusals.
 
 ## What is checked, and how
 
 ```bash
-npm run db:check        # 259 assertions about what the schema refuses
-npm run db:smoke        # 206 assertions about the TypeScript that talks to it
+npm run db:check        # what the schema refuses
+npm run db:smoke        # the TypeScript that talks to it
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run lint            # ESLint, on the Next rules — there was none until 2026-11-30
 npm run css:check       # every var(--x) against the tokens in scope on its route
@@ -357,7 +361,7 @@ root.
 
 **Migrations are files, so going live is `db:migrate` against a clean branch.**
 Neon branches do not merge schema back. `dev` is where the work happens;
-`production` has never been migrated. Thirty-five files apply in order against
+`production` has never been migrated. The files apply in order against
 an empty database, and `db:seed` loads the bundle afterwards.
 
 **`dev` is no longer a clean room.** It holds three real candidate signups,

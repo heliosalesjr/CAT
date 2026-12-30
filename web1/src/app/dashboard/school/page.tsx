@@ -298,9 +298,8 @@ function NextStep({
         <strong>
           {live} posting{live === 1 ? "" : "s"} live, nobody has applied yet.
         </strong>{" "}
-        Nothing is wrong. Applications arrive unscored for now — the ranking
-        job that orders them is not built yet, so the pipeline is in the order
-        people applied.
+        Nothing is wrong. When people apply, the pipeline orders them by the
+        ranking criteria on each posting.
       </p>
     );
   }

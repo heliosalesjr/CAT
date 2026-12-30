@@ -128,7 +128,7 @@ DATABASE_URL='<direct host of the new branch>' npm run db:migrate
 DATABASE_URL='<direct host of the new branch>' npm run db:seed      # optional
 ```
 
-Thirty-five migrations apply in order against an empty database. Whether to
+The migrations apply in order against an empty database. Whether to
 seed is a judgement: the bundle's 136 candidates make every screen look like a
 product, and they also mean a real signup is sitting next to 136 fictional
 people. For a demo with somebody who needs to see what a full pipeline looks
@@ -186,8 +186,8 @@ modules the app bundles, with no build step.
 ## Checks
 
 ```bash
-npm run db:check        # what the schema refuses (247 assertions, rolled back)
-npm run db:smoke        # the data layer, signup, profiles, postings, applying (187 checks)
+npm run db:check        # what the schema refuses (rolled back)
+npm run db:smoke        # the data layer, signup, profiles, postings, applying
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run db:doctor       # where this database stands, and what to run next
 npm run lint            # ESLint, on the rules Next recommends
