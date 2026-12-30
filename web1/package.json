@@ -23,7 +23,7 @@
     "css:check": "node scripts/css-check.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "next build --no-lint > /dev/null && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@auth/pg-adapter": "^1.11.3",

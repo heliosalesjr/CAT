@@ -192,10 +192,10 @@ npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run db:doctor       # where this database stands, and what to run next
 npm run lint            # ESLint, on the rules Next recommends
 npm run css:check       # every var(--x) against the tokens in scope on its route
-npm run typecheck       # a build (Next generates PageProps) and then tsc
+npm run typecheck       # next typegen (it generates PageProps), then tsc
 npm audit               # self-hosted: a Next advisory is ours to apply
 ```
 
-`npx tsc --noEmit` on its own reports `PageProps` as missing until something
-has built. `npm run typecheck` does the build first, which is the only reason
-it exists.
+`npx tsc --noEmit` on its own reports `PageProps` as missing until Next
+has generated them. `npm run typecheck` does that first, which is the only
+reason it exists.

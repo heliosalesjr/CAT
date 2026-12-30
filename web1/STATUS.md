@@ -22,18 +22,6 @@ and is happy with them for now.
      answer verified, which also needs email.
 2. **Email transport** — still what stops anyone else testing.
 
-Still to check in the browser, from the end of 2026-12-29:
-
-- The country field (search inside the field) on the posting form and on the
-  candidate profile. Tested on a temporary page only, not on either screen.
-- The dashboard's green button, now "Job postings", goes to the list.
-- An unconfirmed school user opening `/dashboard/school/postings`, a pipeline
-  or a candidate should land on the dashboard. Typechecked and linted, never
-  run with such an account.
-
-Small: `npm run typecheck` passes `--no-lint`, which this Next no longer
-accepts; `npx next typegen && npx tsc --noEmit` does the job meanwhile.
-
 ## In one paragraph
 
 The loop closes and both sides can now run themselves. A candidate signs up
@@ -200,7 +188,7 @@ npm run db:smoke        # 206 assertions about the TypeScript that talks to it
 npm run db:types:check  # fails if src/lib/db/schema.ts has drifted
 npm run lint            # ESLint, on the Next rules — there was none until 2026-11-30
 npm run css:check       # every var(--x) against the tokens in scope on its route
-npm run typecheck       # builds first, because Next generates PageProps, then tsc
+npm run typecheck       # next typegen (it generates PageProps), then tsc
 npm audit               # the app is self-hosted, so this is not somebody else's problem
 ```
 
