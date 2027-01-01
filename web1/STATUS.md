@@ -63,6 +63,7 @@ is no email transport.
 | `/dashboard/teacher/jobs` | database | Real. Live roles, why you cannot apply, where your applications stand |
 | `/dashboard/teacher/profile` | database **and** bundle | Real when signed in; `?view=` renders the bundle read-only for demos |
 | `/dashboard/shortlists` | **bundle only** | Mockup, and the ranking showcase |
+| `/privacy`, `/terms` | — | Drafts awaiting a lawyer; operator and contact still to fill in (`LegalPage.tsx`) |
 | `/hero-lab` | — | Design scratchpad |
 
 A page that needs a session bounces to `/signup?next=<path>`, the sign-in
@@ -245,8 +246,8 @@ because of who needs to use this next.
   empty one. Scheduling is what is missing, not the schema.
 - **Billing by enrollment.** Settled on 2026-10-27 and not implemented:
   `0009_billing` still measures job postings. Nobody is billed yet.
-- **Privacy and terms pages.** The words are in `docs/legal-drafts.md`; the
-  pages do not exist.
+- **Legal sign-off, and export and deletion.** `/privacy` and `/terms` are
+  drafts; there is no button to export or delete an account.
 - **Screening questions** on a posting: the column takes them, the form does
   not offer them.
 - **Reference requests from the UI.** `0013` has the whole token flow; nothing

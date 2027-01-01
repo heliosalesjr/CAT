@@ -1,5 +1,9 @@
 # Privacy policy and terms — working drafts
 
+**Superseded 2027-01-01:** the live drafts are `src/app/privacy/page.tsx` and
+`src/app/terms/page.tsx`, rewritten to match what the product does. The text
+below is the older version, kept for the promises it describes.
+
 Rescued from `web2` before that prototype was deleted on 2026-10-27. These are
 **the words, not the pages**: the markup they lived in used web2's design
 system and was not worth porting, but the text was written against this

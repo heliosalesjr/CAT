@@ -33,9 +33,9 @@ const columns = [
     title: "Trust",
     links: [
       { label: "Safeguarding", href: "#" },
-      { label: "Data & privacy", href: "#" },
-      { label: "Delete my data", href: "#" },
-      { label: "Terms", href: "#" },
+      { label: "Data & privacy", href: "/privacy" },
+      { label: "Delete my data", href: "/privacy#your-data" },
+      { label: "Terms", href: "/terms" },
     ],
   },
 ];
