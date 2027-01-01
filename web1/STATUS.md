@@ -1,4 +1,4 @@
-# Where this is, 2026-12-30
+# Where this is, 2027-01-01
 
 A map, not a tour. `CLAUDE.md` says what the product is, `db/DECISIONS.md` why
 the schema is shaped as it is, `db/README.md` how the database and data layer
@@ -8,7 +8,7 @@ do not: **what actually exists right now, and what only looks like it does.**
 Read it first in a new session. It is the cheapest way to avoid rebuilding
 something that is already there, or trusting a screen that is a mockup.
 
-## Next session — updated 2026-12-30
+## Next session — updated 2027-01-01
 
 In this order unless the founder says otherwise. The founder checked the
 ranking, country lists, "job posting" wording and clickable rows in the browser
@@ -26,6 +26,16 @@ and is happy with them for now.
 online — Resend on `classacttalent.com`, the sender in `src/lib/email/`, a
 separate Neon branch, Cloud Run, a staff seat. The order and commands are in
 `README.md`, "Putting it where other people can reach it".
+
+**To settle before opening to the public** (noted 2027-01-01). Once online it is
+for the two founders and the team only.
+
+- Restrict access to the test deploy; a Cloud Run URL is open by default.
+- Home page testimonials are invented, with stock photos.
+- `ProfileForm.tsx` References says we ask the supervisor directly; not built.
+- `LegalPage.tsx`: company legal name and country (the company exists), and a
+  privacy contact with a mailbox. Governing law in `/terms`. Lawyer review.
+- No export or deletion button; no screen for profile visibility.
 
 ## In one paragraph
 
